@@ -1,0 +1,4108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>颜搭AI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23161718'/%3E%3Cpath d='M20 38c8-18 16-18 24 0M24 24h16' fill='none' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f3ef;
+      --surface: #ffffff;
+      --surface-soft: #faf8f5;
+      --ink: #232527;
+      --muted: #6f7174;
+      --line: #e5dfd7;
+      --line-strong: #d5ccc1;
+      --rose: #c84f65;
+      --rose-deep: #863c4d;
+      --green: #667f64;
+      --blue: #466f8e;
+      --mustard: #b98635;
+      --black: #161718;
+      --shadow: 0 18px 42px rgba(44, 38, 34, 0.11);
+      color-scheme: light;
+      font-family: Inter, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(90deg, rgba(35, 37, 39, 0.035) 0 1px, transparent 1px 72px),
+        linear-gradient(0deg, rgba(35, 37, 39, 0.03) 0 1px, transparent 1px 72px),
+        linear-gradient(135deg, #fff9f8 0%, var(--bg) 50%, #eef4f1 100%);
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+      letter-spacing: 0;
+    }
+
+    button {
+      border: 0;
+    }
+
+    .app {
+      width: min(1740px, calc(100% - 16px));
+      margin: 0 auto;
+      padding: 18px 0 32px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 58px;
+      padding: 0 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border-radius: 8px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--black), var(--rose));
+      box-shadow: 0 12px 24px rgba(200, 79, 101, 0.22);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.1;
+    }
+
+    .brand span {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .top-actions,
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .icon-button,
+    .text-button,
+    .primary-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .icon-button {
+      width: 40px;
+      padding: 0;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.86);
+    }
+
+    .text-button {
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .primary-button {
+      padding: 0 16px;
+      color: #fff;
+      background: linear-gradient(135deg, var(--black), var(--rose));
+      box-shadow: 0 12px 28px rgba(200, 79, 101, 0.22);
+    }
+
+    .primary-button:disabled,
+    .text-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.62;
+      box-shadow: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(300px, 360px) minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+      margin-top: 14px;
+    }
+
+    .layout.input-collapsed {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    .panel {
+      overflow: hidden;
+      border: 1px solid rgba(229, 223, 215, 0.94);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 56px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .panel-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      font-weight: 760;
+    }
+
+    .panel-title svg {
+      color: var(--rose);
+      flex: 0 0 auto;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 26px;
+      padding: 0 10px;
+      border: 1px solid rgba(102, 127, 100, 0.28);
+      border-radius: 999px;
+      color: #455f43;
+      background: rgba(102, 127, 100, 0.1);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .input-panel {
+      position: sticky;
+      top: 12px;
+    }
+
+    .layout.input-collapsed .input-body {
+      display: none;
+    }
+
+    .layout.input-collapsed .input-panel .panel-header {
+      min-height: 154px;
+      padding: 8px;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      border-bottom: 0;
+    }
+
+    .layout.input-collapsed .input-panel .panel-title {
+      justify-content: center;
+    }
+
+    .layout.input-collapsed .input-panel .panel-title span,
+    .layout.input-collapsed .input-panel .status-pill {
+      display: none;
+    }
+
+    .input-body {
+      display: grid;
+      gap: 14px;
+      padding: 16px;
+      max-height: calc(100vh - 110px);
+      overflow: auto;
+    }
+
+    .dropzone {
+      position: relative;
+      display: grid;
+      min-height: 74px;
+      place-items: center;
+      overflow: hidden;
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.86), rgba(250, 248, 245, 0.94));
+      cursor: pointer;
+    }
+
+    .dropzone input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .dropzone img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .dropzone.has-image img {
+      display: block;
+    }
+
+    .dropzone.has-image .upload-copy {
+      background: rgba(255, 255, 255, 0.74);
+      border-color: rgba(255, 255, 255, 0.76);
+    }
+
+    .upload-copy {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: min(92%, 290px);
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.52);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.66);
+      text-align: center;
+      color: var(--muted);
+      backdrop-filter: blur(8px);
+    }
+
+    .upload-copy strong {
+      color: var(--ink);
+      font-size: 14px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .span-2 {
+      grid-column: 1 / -1;
+    }
+
+    .field {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    label,
+    .field-label {
+      color: #3a3c3f;
+      font-size: 12px;
+      font-weight: 720;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--ink);
+      background: var(--surface);
+      outline: none;
+    }
+
+    input,
+    select {
+      height: 40px;
+      padding: 0 11px;
+    }
+
+    textarea {
+      min-height: 78px;
+      padding: 10px 11px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: rgba(200, 79, 101, 0.74);
+      box-shadow: 0 0 0 3px rgba(200, 79, 101, 0.12);
+    }
+
+    .chips {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 30px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      background: #fff;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .chip.active {
+      border-color: rgba(200, 79, 101, 0.36);
+      color: var(--rose-deep);
+      background: rgba(200, 79, 101, 0.1);
+      font-weight: 760;
+    }
+
+    .api-box {
+      display: grid;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(180deg, #fff, var(--surface-soft));
+    }
+
+    .page-controls {
+      box-shadow: none;
+    }
+
+    .page-controls textarea {
+      min-height: 64px;
+    }
+
+    .api-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .api-head strong {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .api-head strong svg {
+      color: var(--blue);
+    }
+
+    .api-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .request-preview {
+      min-height: 156px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      background: #18191b;
+      color: #f5f1ea;
+      border-color: #18191b;
+    }
+
+    .api-test-status {
+      display: none;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.86);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .api-test-status.show {
+      display: block;
+    }
+
+    .api-test-status.ok {
+      border-color: rgba(102, 127, 100, 0.34);
+      color: #455f43;
+      background: rgba(102, 127, 100, 0.1);
+    }
+
+    .api-test-status.error {
+      border-color: rgba(200, 79, 101, 0.34);
+      color: var(--rose-deep);
+      background: rgba(200, 79, 101, 0.1);
+    }
+
+    .wardrobe-upload {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .wardrobe-upload input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .wardrobe-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .wardrobe-item {
+      display: grid;
+      grid-template-columns: 54px minmax(0, 1fr);
+      gap: 9px;
+      align-items: center;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.86);
+    }
+
+    .wardrobe-item img {
+      width: 54px;
+      height: 54px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #f1ede8;
+    }
+
+    .wardrobe-meta {
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .wardrobe-meta label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      font-size: 12px;
+    }
+
+    .wardrobe-meta input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 auto;
+    }
+
+    .wardrobe-meta strong {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .wardrobe-meta > span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .wardrobe-meta select {
+      height: 32px;
+      font-size: 12px;
+    }
+
+    .ai-tag-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .ai-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 26px;
+      padding: 0 9px;
+      border: 1px solid rgba(70, 111, 142, 0.24);
+      border-radius: 999px;
+      color: #355b76;
+      background: rgba(70, 111, 142, 0.08);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .mini-drop {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mini-drop input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .closet-stage {
+      position: relative;
+      min-height: 330px;
+      overflow: hidden;
+      border: 1px dashed var(--line-strong);
+      border-radius: 8px;
+      background:
+        linear-gradient(90deg, rgba(35, 37, 39, 0.04) 0 1px, transparent 1px 40px),
+        linear-gradient(0deg, rgba(35, 37, 39, 0.035) 0 1px, transparent 1px 40px),
+        linear-gradient(135deg, #fff, #f2f7f5);
+    }
+
+    .closet-empty {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .closet-sticker {
+      position: absolute;
+      display: grid;
+      gap: 6px;
+      width: 104px;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      transform: translate(-50%, -50%);
+    }
+
+    .closet-sticker:active {
+      cursor: grabbing;
+      z-index: 5;
+    }
+
+    .closet-sticker img {
+      width: 104px;
+      height: 104px;
+      border: 1px solid rgba(255, 255, 255, 0.92);
+      border-radius: 8px;
+      object-fit: cover;
+      background: #f1ede8;
+      box-shadow: 0 14px 28px rgba(35, 37, 39, 0.14);
+      pointer-events: none;
+    }
+
+    .closet-sticker span {
+      overflow: hidden;
+      padding: 4px 6px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: #3c3f42;
+      background: rgba(255, 255, 255, 0.88);
+      font-size: 11px;
+      text-align: center;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      box-shadow: 0 8px 18px rgba(35, 37, 39, 0.08);
+    }
+
+    .wardrobe-playbook {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .playbook-card {
+      display: grid;
+      gap: 8px;
+      min-height: 116px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .playbook-card strong {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+    }
+
+    .playbook-card span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-soft);
+    }
+
+    .segmented button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 42px;
+      padding: 0 10px;
+      border-radius: 8px;
+      color: var(--muted);
+      background: transparent;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      color: #fff;
+      background: var(--black);
+      box-shadow: 0 10px 24px rgba(22, 23, 24, 0.16);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr);
+      gap: 12px;
+      padding: 14px;
+      transition: grid-template-columns 180ms ease;
+    }
+
+    .workspace.prompt-collapsed {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: contents;
+    }
+
+    .module {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .workspace.prompt-collapsed .module {
+      min-height: min(760px, calc(100vh - 196px));
+    }
+
+    .module-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 54px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff, var(--surface-soft));
+    }
+
+    .workspace.prompt-collapsed .module-header {
+      min-height: 100%;
+      height: 100%;
+      align-items: center;
+      justify-content: flex-start;
+      flex-direction: column;
+      padding: 10px 6px;
+      border-bottom: 0;
+    }
+
+    .module-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      font-weight: 780;
+    }
+
+    .module-title span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .workspace.prompt-collapsed .module-title span,
+    .workspace.prompt-collapsed .copy-template,
+    .workspace.prompt-collapsed .copy-result {
+      display: none;
+    }
+
+    .module-body {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .workspace.prompt-collapsed .module-body {
+      display: none;
+    }
+
+    .template-textarea {
+      min-height: 312px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.62;
+    }
+
+    .result-textarea {
+      min-height: 364px;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      line-height: 1.62;
+      background: #fcfbfa;
+    }
+
+    .token-strip {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .token {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 28px;
+      padding: 0 9px;
+      border-radius: 999px;
+      color: #4b4d50;
+      background: #f1ede8;
+      font-size: 12px;
+    }
+
+    .token b {
+      color: var(--ink);
+    }
+
+    .preview-board {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      min-height: 100%;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .visual-stage {
+      display: grid;
+      gap: 12px;
+      padding: 14px;
+      background: linear-gradient(135deg, #fbf9f6, #eef4f1);
+    }
+
+    .mock-canvas {
+      position: relative;
+      aspect-ratio: 4 / 3;
+      width: 100%;
+      min-height: 360px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.8)),
+        url("https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=1100&q=80") center / cover;
+    }
+
+    .workspace.prompt-collapsed .mock-canvas {
+      min-height: 0;
+    }
+
+    .mock-canvas::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0.02), rgba(0, 0, 0, 0.18));
+      pointer-events: none;
+    }
+
+    .mock-canvas.has-generated {
+      display: grid;
+      place-items: center;
+      background: #111;
+    }
+
+    .mock-canvas.has-generated::after,
+    .mock-canvas.has-generated .mock-card {
+      display: none;
+    }
+
+    .generated-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #f8f5ef;
+    }
+
+    .mock-card {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 16px;
+      z-index: 1;
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(10px);
+    }
+
+    .mock-card h2 {
+      margin: 0;
+      font-size: clamp(20px, 3vw, 34px);
+      line-height: 1.08;
+    }
+
+    .mock-card p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 13px;
+    }
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .generation-panel {
+      display: none;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.9);
+    }
+
+    .generation-panel.show {
+      display: grid;
+    }
+
+    .generation-status {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .generation-status.error {
+      color: var(--rose-deep);
+      font-weight: 720;
+    }
+
+
+    .preview-item {
+      display: grid;
+      gap: 8px;
+      min-height: 118px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.86);
+    }
+
+    .preview-item b {
+      font-size: 13px;
+    }
+
+    .preview-item span {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .commerce-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .product-row {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr) auto;
+      gap: 12px;
+      align-items: center;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.86);
+    }
+
+    .product-thumb {
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      background:
+        linear-gradient(135deg, rgba(200, 79, 101, 0.16), rgba(70, 111, 142, 0.14)),
+        #f3efea;
+    }
+
+    .product-info {
+      min-width: 0;
+    }
+
+    .product-info strong {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    .product-info span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .shop-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .shop-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--blue);
+      background: #fff;
+      font-size: 12px;
+      text-decoration: none;
+    }
+
+    .price {
+      color: var(--rose-deep);
+      font-weight: 820;
+      white-space: nowrap;
+    }
+
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 10;
+      transform: translateY(14px);
+      opacity: 0;
+      min-height: 42px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      color: #fff;
+      background: var(--black);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
+      transition: 180ms ease;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    @media (max-width: 1160px) {
+      .layout,
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+
+      .layout.input-collapsed {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace.prompt-collapsed {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace.prompt-collapsed .module {
+        min-height: auto;
+      }
+
+      .workspace.prompt-collapsed .module-header {
+        min-height: 54px;
+        height: auto;
+        justify-content: space-between;
+        flex-direction: row;
+        padding: 0 14px;
+        border-bottom: 0;
+      }
+
+      .workspace.prompt-collapsed .module-title span {
+        display: inline;
+      }
+
+      .input-panel {
+        position: static;
+      }
+
+      .input-body {
+        max-height: none;
+      }
+
+      .layout.input-collapsed .input-panel .panel-header {
+        min-height: 54px;
+        height: auto;
+        justify-content: space-between;
+        flex-direction: row;
+        padding: 0 14px;
+        border-bottom: 0;
+      }
+
+      .layout.input-collapsed .input-panel .panel-title span {
+        display: inline;
+      }
+
+      .page.active {
+        display: grid;
+        gap: 12px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        width: min(calc(100% - 10px), 1740px);
+        padding-top: 8px;
+      }
+
+      .topbar {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .top-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+      }
+
+      .top-actions .text-button,
+      .top-actions .primary-button {
+        width: 100%;
+        min-width: 0;
+        padding-inline: 10px;
+        white-space: normal;
+      }
+
+      .top-actions .primary-button {
+        grid-column: 1 / -1;
+      }
+
+      .panel-header .status-pill,
+      .api-head .status-pill {
+        display: none;
+      }
+
+      .api-box .row-actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        width: 100%;
+      }
+
+      .api-box .row-actions .text-button,
+      .api-box .row-actions .primary-button {
+        width: 100%;
+        min-width: 0;
+        padding-inline: 8px;
+        white-space: normal;
+      }
+
+      .form-grid,
+      .api-grid,
+      .preview-grid,
+      .wardrobe-playbook {
+        grid-template-columns: 1fr;
+      }
+
+      .workspace {
+        gap: 10px;
+        padding: 10px;
+      }
+
+      .segmented {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+
+      .closet-stage {
+        min-height: 280px;
+      }
+
+      .closet-sticker,
+      .closet-sticker img {
+        width: 88px;
+      }
+
+      .closet-sticker img {
+        height: 88px;
+      }
+
+      .segmented button {
+        justify-content: center;
+        min-height: 40px;
+        padding: 0 4px;
+        font-size: 12px;
+      }
+
+      .module-body,
+      .visual-stage,
+      .input-body {
+        padding: 10px;
+      }
+
+      .mock-canvas {
+        min-height: 250px;
+      }
+
+      .template-textarea,
+      .result-textarea {
+        min-height: 240px;
+      }
+
+      .request-preview {
+        min-height: 112px;
+      }
+
+      .product-row {
+        grid-template-columns: 60px minmax(0, 1fr);
+      }
+
+      .product-thumb {
+        width: 60px;
+        height: 60px;
+      }
+
+      .price {
+        grid-column: 2;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><i data-lucide="sparkles"></i></div>
+        <div>
+          <h1>颜搭AI</h1>
+          <span>发型 / 穿搭 / 电子衣橱 / 国风COS</span>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="text-button" id="resetTemplatesButton" type="button"><i data-lucide="rotate-ccw"></i>重置模板</button>
+        <button class="text-button" id="exportButton" type="button"><i data-lucide="download"></i>导出 JSON</button>
+        <button class="primary-button" id="copyActiveButton" type="button"><i data-lucide="copy"></i>复制当前提示词</button>
+      </div>
+    </header>
+
+    <main class="layout">
+      <section class="panel input-panel" aria-labelledby="input-title">
+        <div class="panel-header">
+          <div class="panel-title" id="input-title"><i data-lucide="sliders-horizontal"></i><span>通用输入</span></div>
+          <div class="row-actions">
+            <span class="status-pill"><i data-lucide="database"></i>本地模板</span>
+            <button class="icon-button" id="inputToggleButton" type="button" title="收起左侧填写区" aria-label="收起左侧填写区" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+          </div>
+        </div>
+        <div class="input-body">
+          <label class="dropzone" id="dropzone">
+            <img id="photoPreview" alt="">
+            <span class="upload-copy">
+              <i data-lucide="image-up"></i>
+              <strong>上传参考照片</strong>
+              <span id="photoName">未选择文件</span>
+            </span>
+            <input id="photoInput" type="file" accept="image/*">
+          </label>
+
+          <section class="api-box" aria-labelledby="image-api-title">
+            <div class="api-head">
+              <strong id="image-api-title"><i data-lucide="image-plus"></i>图片生成接口</strong>
+              <span class="status-pill"><i data-lucide="key-round"></i>单接口</span>
+            </div>
+            <div class="field">
+              <label for="imageEndpoint">上游接口地址</label>
+              <input id="imageEndpoint" data-api-field="endpoint" type="text" value="https://wisart.kuaileshifu.com">
+            </div>
+            <div class="field">
+              <label for="imageApiKey">API Key</label>
+              <input id="imageApiKey" data-api-field="apiKey" type="password" placeholder="可留空，后端读取环境变量">
+            </div>
+            <div class="field">
+              <label for="backendBase">后端服务地址</label>
+              <input id="backendBase" data-api-field="backendBase" type="text" placeholder="留空使用当前域名；APK填 https://api.example.com">
+            </div>
+            <div class="api-grid">
+              <div class="field">
+                <label for="imageModel">图片模型</label>
+                <select id="imageModel" data-api-field="model">
+                  <option>gpt-image-2</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="imageCount">生成数量</label>
+                <select id="imageCount" data-api-field="n">
+                  <option>1</option>
+                </select>
+              </div>
+            </div>
+            <div class="row-actions">
+              <button class="text-button" id="saveApiButton" type="button"><i data-lucide="save"></i>保存接口</button>
+              <button class="text-button" id="testApiButton" type="button"><i data-lucide="wifi"></i>测试连接</button>
+              <button class="text-button" id="copyRequestButton" type="button"><i data-lucide="file-json"></i>复制请求</button>
+              <button class="primary-button" id="buildImageRequestButton" type="button"><i data-lucide="image"></i>生成图片</button>
+            </div>
+            <div class="api-test-status" id="apiTestStatus"></div>
+            <div class="field">
+              <label for="requestPreview">当前请求预览</label>
+              <textarea class="request-preview" id="requestPreview" readonly></textarea>
+            </div>
+          </section>
+
+          <section class="api-box" aria-labelledby="common-title">
+            <div class="api-head">
+              <strong id="common-title"><i data-lucide="settings-2"></i>通用条件</strong>
+              <span class="status-pill"><i data-lucide="layers-3"></i>所有页面</span>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="scene">场景</label>
+                <input id="scene" data-token="场景" list="sceneOptions" type="text" value="日常通勤" placeholder="可自行填写">
+                <datalist id="sceneOptions">
+                  <option value="日常通勤">
+                  <option value="约会聚餐">
+                  <option value="旅行拍照">
+                  <option value="职场会议">
+                  <option value="校园日常">
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="season">季节</label>
+                <input id="season" data-token="季节" list="seasonOptions" type="text" value="春夏" placeholder="可自行填写">
+                <datalist id="seasonOptions">
+                  <option value="春夏">
+                  <option value="夏季">
+                  <option value="秋冬">
+                  <option value="四季通用">
+                </datalist>
+              </div>
+              <div class="field">
+                <label for="budget">预算</label>
+                <input id="budget" data-token="预算" type="text" value="800元以内">
+              </div>
+            </div>
+
+            <div class="field">
+              <span class="field-label">风格标签</span>
+              <div class="chips" id="styleChips">
+                <button class="chip active" type="button" data-value="韩系自然">韩系自然</button>
+                <button class="chip active" type="button" data-value="干净利落">干净利落</button>
+                <button class="chip" type="button" data-value="法式松弛">法式松弛</button>
+                <button class="chip" type="button" data-value="高级简约">高级简约</button>
+                <button class="chip" type="button" data-value="甜酷">甜酷</button>
+                <button class="chip" type="button" data-value="轻熟">轻熟</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="mustHave">必须保留</label>
+              <textarea id="mustHave" data-token="必须保留">保留人物身份相似度、自然肤色、真实五官比例</textarea>
+            </div>
+            <div class="field">
+              <label for="avoid">避免内容</label>
+              <textarea id="avoid" data-token="避免内容">避免夸张妆容、过度磨皮、变形肢体、廉价影楼感</textarea>
+            </div>
+            <div class="field">
+              <label for="extraKeywords">补充关键词</label>
+              <textarea id="extraKeywords" data-token="补充关键词">自然光、干净背景、高清细节、专业提案板版式</textarea>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="result-title">
+        <div class="panel-header">
+          <div class="panel-title" id="result-title"><i data-lucide="layout-dashboard"></i>页面与提示词</div>
+          <span class="status-pill" id="activeStatus"><i data-lucide="scissors"></i>发型</span>
+        </div>
+
+        <nav class="segmented" id="pageTabs" aria-label="页面切换">
+          <button class="active" type="button" data-page="hair"><i data-lucide="scissors"></i>发型</button>
+          <button type="button" data-page="outfit"><i data-lucide="shirt"></i>穿搭</button>
+          <button type="button" data-page="wardrobe"><i data-lucide="archive"></i>衣橱</button>
+          <button type="button" data-page="commerce"><i data-lucide="sparkles"></i>国风COS</button>
+        </nav>
+
+        <div class="workspace">
+          <section class="page active" id="page-hair" data-page="hair">
+            <article class="module">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="braces"></i><span>发型内置提示词</span></div>
+                <div class="row-actions">
+                  <button class="icon-button template-toggle" type="button" title="收起内置提示词" aria-label="收起内置提示词" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+                  <button class="icon-button copy-template" type="button" title="复制模板"><i data-lucide="clipboard"></i></button>
+                  <button class="icon-button copy-result" type="button" title="复制最终提示词"><i data-lucide="copy"></i></button>
+                </div>
+              </div>
+              <div class="module-body">
+                <textarea class="template-textarea" data-template="hair"></textarea>
+                <div class="token-strip" data-token-strip="hair"></div>
+                <textarea class="result-textarea" data-result="hair" readonly></textarea>
+              </div>
+            </article>
+            <aside class="preview-board">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="scan-face"></i><span>发型预览页</span></div>
+              </div>
+              <div class="visual-stage">
+                <section class="api-box page-controls" aria-labelledby="hair-options-title">
+                  <div class="api-head">
+                    <strong id="hair-options-title"><i data-lucide="scissors"></i>发型条件</strong>
+                    <span class="status-pill"><i data-lucide="ruler"></i>长短</span>
+                  </div>
+                  <div class="field">
+                    <label for="hairLength">发型长短</label>
+                    <select id="hairLength" data-token="发型长短">
+                      <option>不限定长短</option>
+                      <option>短发</option>
+                      <option>中短发</option>
+                      <option>锁骨发</option>
+                      <option>中长发</option>
+                      <option>长发</option>
+                    </select>
+                  </div>
+                </section>
+                <div class="mock-canvas" data-visual="hair">
+                  <div class="mock-card">
+                    <h2 id="hairTitle">AI发型美学方案</h2>
+                    <p id="hairDesc">围绕发型长短、场景和风格标签生成 3 套发型提案。</p>
+                  </div>
+                </div>
+                <div class="preview-grid">
+                  <div class="preview-item"><b>刘海</b><span id="hairBang">微分或空气感，露出五官重点。</span></div>
+                  <div class="preview-item"><b>层次</b><span id="hairLayer">颅顶轻支撑，发尾更干净。</span></div>
+                  <div class="preview-item"><b>发色</b><span id="hairColor">贴合肤色的自然深棕或黑茶。</span></div>
+                  <div class="preview-item"><b>维护</b><span>低维护，适合日常快速整理。</span></div>
+                </div>
+              </div>
+            </aside>
+          </section>
+
+          <section class="page" id="page-outfit" data-page="outfit">
+            <article class="module">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="braces"></i><span>穿搭内置提示词</span></div>
+                <div class="row-actions">
+                  <button class="icon-button template-toggle" type="button" title="收起内置提示词" aria-label="收起内置提示词" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+                  <button class="icon-button copy-template" type="button" title="复制模板"><i data-lucide="clipboard"></i></button>
+                  <button class="icon-button copy-result" type="button" title="复制最终提示词"><i data-lucide="copy"></i></button>
+                </div>
+              </div>
+              <div class="module-body">
+                <textarea class="template-textarea" data-template="outfit"></textarea>
+                <div class="token-strip" data-token-strip="outfit"></div>
+                <textarea class="result-textarea" data-result="outfit" readonly></textarea>
+              </div>
+            </article>
+            <aside class="preview-board">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="sparkle"></i><span>穿搭预览页</span></div>
+              </div>
+              <div class="visual-stage">
+                <section class="api-box page-controls" aria-labelledby="weather-title">
+                  <div class="api-head">
+                    <strong id="weather-title"><i data-lucide="cloud-sun"></i>天气穿搭参考</strong>
+                    <span class="status-pill"><i data-lucide="thermometer"></i>按气温</span>
+                  </div>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="weatherCity">城市</label>
+                      <input id="weatherCity" data-token="城市" type="text" value="北京" placeholder="例如：上海">
+                    </div>
+                    <div class="field">
+                      <label for="weatherTemp">气温</label>
+                      <input id="weatherTemp" data-token="气温" type="text" value="未查询" readonly>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="weatherSummary">天气</label>
+                    <textarea id="weatherSummary" data-token="天气" readonly>未查询天气，请按用户填写的季节与场景推荐。</textarea>
+                  </div>
+                  <div class="row-actions">
+                    <button class="text-button" id="fetchWeatherButton" type="button"><i data-lucide="cloud-sun"></i>获取天气</button>
+                  </div>
+                  <div class="api-test-status" id="weatherStatus"></div>
+                </section>
+                <div class="mock-canvas" data-visual="outfit">
+                  <div class="mock-card">
+                    <h2 id="outfitTitle">AI穿搭美学方案</h2>
+                    <p id="outfitDesc">根据场景、季节、预算和风格标签，输出完整 Look 方案与画面生成词。</p>
+                  </div>
+                </div>
+                <div class="preview-grid">
+                  <div class="preview-item"><b>上装</b><span>利落线条，面料挺括但不过硬。</span></div>
+                  <div class="preview-item"><b>下装</b><span>腰线清晰，比例更舒展。</span></div>
+                  <div class="preview-item"><b>鞋包</b><span>低存在感配色，增强完整度。</span></div>
+                  <div class="preview-item"><b>色彩</b><span id="paletteDesc">中性色加入少量柔和强调色。</span></div>
+                  <div class="preview-item"><b>同款购买</b><span id="outfitShop">拆解上装、下装、鞋包与配饰，预留三大联盟入口。</span></div>
+                </div>
+                <div class="commerce-list" id="outfitShopList"></div>
+              </div>
+            </aside>
+          </section>
+
+          <section class="page" id="page-wardrobe" data-page="wardrobe">
+            <article class="module">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="braces"></i><span>衣橱内置提示词</span></div>
+                <div class="row-actions">
+                  <button class="icon-button template-toggle" type="button" title="收起内置提示词" aria-label="收起内置提示词" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+                  <button class="icon-button copy-template" type="button" title="复制模板"><i data-lucide="clipboard"></i></button>
+                  <button class="icon-button copy-result" type="button" title="复制最终提示词"><i data-lucide="copy"></i></button>
+                </div>
+              </div>
+              <div class="module-body">
+                <textarea class="template-textarea" data-template="wardrobe"></textarea>
+                <div class="token-strip" data-token-strip="wardrobe"></div>
+                <textarea class="result-textarea" data-result="wardrobe" readonly></textarea>
+              </div>
+            </article>
+            <aside class="preview-board">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="shirt"></i><span>衣橱工作台</span></div>
+              </div>
+              <div class="visual-stage">
+                <section class="api-box page-controls" aria-labelledby="wardrobe-title">
+                  <div class="api-head">
+                    <strong id="wardrobe-title"><i data-lucide="archive"></i>电子衣橱</strong>
+                    <span class="status-pill"><i data-lucide="scan-line"></i>AI识别</span>
+                  </div>
+                  <div class="form-grid">
+                    <div class="field">
+                      <label for="wardrobeUploadCategory">上传品类</label>
+                      <select id="wardrobeUploadCategory">
+                        <option>自动识别</option>
+                        <option>上衣</option>
+                        <option>裤子</option>
+                        <option>裙子</option>
+                        <option>连衣裙</option>
+                        <option>鞋子</option>
+                        <option>帽子</option>
+                        <option>包袋</option>
+                        <option>配饰</option>
+                        <option>外套</option>
+                        <option>其他</option>
+                      </select>
+                    </div>
+                    <label class="text-button wardrobe-upload" for="wardrobeInput">
+                      <i data-lucide="images"></i>上传衣物
+                      <input id="wardrobeInput" type="file" accept="image/*" multiple>
+                    </label>
+                    <div class="field">
+                      <label for="wardrobeGoal">衣橱目标</label>
+                      <select id="wardrobeGoal" data-token="衣橱目标">
+                        <option>AI智能推荐今日穿搭</option>
+                        <option>一衣多穿模板</option>
+                        <option>用我已有衣服复刻灵感图</option>
+                        <option>通勤穿搭</option>
+                        <option>约会穿搭</option>
+                        <option>旅行穿搭</option>
+                        <option>出差穿搭</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="bodyType">身材信息</label>
+                      <select id="bodyType" data-token="身材信息">
+                        <option>已上传本人照片，请基于真实体型判断</option>
+                        <option>梨形身材</option>
+                        <option>H型身材</option>
+                        <option>苹果型身材</option>
+                        <option>沙漏型身材</option>
+                        <option>倒三角身材</option>
+                        <option>小个子</option>
+                        <option>高个子</option>
+                      </select>
+                    </div>
+                    <div class="field span-2">
+                      <label for="wardrobeFocusItem">重点单品</label>
+                      <select id="wardrobeFocusItem" data-token="重点单品">
+                        <option>自动选择最需要解决搭配的已购单品</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="orderImportText">订单导入信息</label>
+                    <textarea id="orderImportText" data-token="订单导入信息" placeholder="可粘贴淘宝/京东/拼多多订单、商品标题、尺码、颜色或购买场景。">暂未导入订单；优先使用已上传衣橱照片。</textarea>
+                  </div>
+                  <div class="row-actions">
+                    <label class="text-button mini-drop" for="orderImportInput">
+                      <i data-lucide="package-plus"></i>一键导入订单
+                      <input id="orderImportInput" type="file" accept="image/*" multiple>
+                    </label>
+                    <label class="text-button mini-drop" for="inspirationInput">
+                      <i data-lucide="bookmark-plus"></i>收藏灵感图
+                      <input id="inspirationInput" type="file" accept="image/*" multiple>
+                    </label>
+                    <button class="text-button" id="selectAllWardrobeButton" type="button"><i data-lucide="list-checks"></i>全选</button>
+                    <button class="text-button" id="clearWardrobeButton" type="button"><i data-lucide="trash-2"></i>清空</button>
+                  </div>
+                  <div class="ai-tag-row">
+                    <span class="ai-tag"><i data-lucide="scissors"></i>自动抠图</span>
+                    <span class="ai-tag"><i data-lucide="tags"></i>品类/颜色识别</span>
+                    <span class="ai-tag"><i data-lucide="cloud-sun"></i>季节适配</span>
+                    <span class="ai-tag"><i data-lucide="shirt"></i>材质推断</span>
+                  </div>
+                  <div class="wardrobe-list" id="wardrobeList"></div>
+                  <div class="wardrobe-list" id="inspirationList"></div>
+                </section>
+                <div class="mock-canvas" data-visual="wardrobe">
+                  <div class="mock-card">
+                    <h2 id="wardrobeTitle">AI电子衣橱搭配方案</h2>
+                    <p id="wardrobeDesc">批量收纳已有衣物，生成真实上身、一衣多穿与灵感复刻方案。</p>
+                  </div>
+                </div>
+                <div class="closet-stage" id="closetStage" aria-label="衣橱贴纸搭配台"></div>
+                <div class="preview-grid">
+                  <div class="preview-item"><b>电子衣橱</b><span id="wardrobeSelectedSummary">未选择衣物。</span></div>
+                  <div class="preview-item"><b>AI识别</b><span id="wardrobeAiSummary">自动抠图并识别品类、颜色、季节和材质。</span></div>
+                  <div class="preview-item"><b>身材上身</b><span id="wardrobeBodySummary">可基于本人照片或身材类型展示搭配效果。</span></div>
+                  <div class="preview-item"><b>天气适配</b><span id="wardrobeWeatherSummary">根据气温判断厚薄、层次和露肤度。</span></div>
+                  <div class="preview-item"><b>一衣多穿</b><span id="wardrobeCapsuleSummary">针对买了但不会搭配的单品生成多场景模板。</span></div>
+                  <div class="preview-item"><b>灵感复刻</b><span id="inspirationMatchSummary">上传小红书、电商或杂志穿搭图，用已有衣服匹配相似单品。</span></div>
+                </div>
+                <div class="wardrobe-playbook" id="wardrobePlaybook"></div>
+              </div>
+            </aside>
+          </section>
+
+          <section class="page" id="page-commerce" data-page="commerce">
+            <article class="module">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="braces"></i><span>国风内置提示词</span></div>
+                <div class="row-actions">
+                  <button class="icon-button template-toggle" type="button" title="收起内置提示词" aria-label="收起内置提示词" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+                  <button class="icon-button copy-template" type="button" title="复制模板"><i data-lucide="clipboard"></i></button>
+                  <button class="icon-button copy-result" type="button" title="复制最终提示词"><i data-lucide="copy"></i></button>
+                </div>
+              </div>
+              <div class="module-body">
+                <textarea class="template-textarea" data-template="commerce"></textarea>
+                <div class="token-strip" data-token-strip="commerce"></div>
+                <textarea class="result-textarea" data-result="commerce" readonly></textarea>
+              </div>
+            </article>
+            <aside class="preview-board">
+              <div class="module-header">
+                <div class="module-title"><i data-lucide="sparkles"></i><span>国风企划页</span></div>
+              </div>
+              <div class="visual-stage">
+                <div class="mock-canvas" data-visual="commerce">
+                  <div class="mock-card">
+                    <h2 id="cosplayTitle">AI国风形象企划方案</h2>
+                    <p id="cosplayDesc">根据原照生成命定角色、汉服形象与 Cosplay 形象三套方案。</p>
+                  </div>
+                </div>
+                <div class="preview-grid">
+                  <div class="preview-item"><b>命定角色</b><span id="cosplayRole">神女、剑修、郡主、狐妖等方向自动适配。</span></div>
+                  <div class="preview-item"><b>汉服形象</b><span>唐制、宋制、明制或魏晋风，真实可穿。</span></div>
+                  <div class="preview-item"><b>Cosplay形象</b><span>根据气质匹配国风游戏、动漫或影视角色。</span></div>
+                  <div class="preview-item"><b>妆造配饰</b><span>发冠、簪花、披帛、玉佩、长剑等完整企划。</span></div>
+                  <div class="preview-item"><b>同款购买</b><span id="cosplayShop">拆解汉服、COS服、假发、发饰、道具和鞋履，预留三大联盟入口。</span></div>
+                </div>
+                <div class="commerce-list" id="cosplayShopList"></div>
+              </div>
+            </aside>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">已复制</div>
+
+  <script>
+    const TEMPLATE_VERSION = "2026-06-27-yandai-ai-v10-wardrobe";
+    const API_CONFIG_KEY = "yandaiImageApiConfig";
+    const FIXED_IMAGE_SIZE = "1536x1024";
+
+    const defaultTemplates = {
+      hair: `请根据用户上传的正面形象照片，生成一张横向 4:3 的高完成度「AI发型美学方案 / AI Hair Style Inspiration Board」。
+【任务定位】
+这不是普通发型拼图，不是简单的几款发型展示，也不是美发沙龙广告图，而是一张兼具「脸型分析 + 气质诊断 + 视觉转译 + 3套完整发型方案 + 专业提案感 + 实际上头效果」的高质量发型灵感设计图。
+整张图的核心目标是：
+
+清楚呈现用户原始发型状态与脸型特征；
+从五官结构、脸型比例、气质调性中提取适合的发型方向；
+将这些分析转译为 3 套有逻辑的完整发型方案；
+让用户第一眼觉得高级、时髦、专业，第二眼能看懂每套方案为什么这样设计，第三眼觉得这 3 套发型既有审美表达，也真实可落地。
+
+
+【输入规则】
+用户上传的本人正面形象照片，是本次生成的核心参考。
+请严格保留用户本人的身份相似度、五官结构、脸型比例、年龄感、皮肤真实轮廓、表情气质和原有穿搭，让人瞬间能认出是同一个人。
+本次升级重点放在发型设计、头发长度、刘海处理、层次结构、蓬松度、发尾走向、发色建议上。
+用户选择的发型长短倾向是：{{发型长短}}。请优先围绕这个长度方向做设计转译，如果该长度不适合用户，也要在方案中给出更适配的专业调整。
+不要改变五官、不要瘦脸、不要磨皮美颜、不要换衣服、不要靠妆容提升效果。
+
+【用户填写项硬约束】
+以下用户填写内容不是参考项，而是本次生成必须优先执行的硬约束：
+- 场景必须严格围绕：{{场景}}。不要自行替换成通勤、约会、聚会、展览、旅行、日常、拍照等模板示例，除非用户填写的场景本身就是这些内容。
+- 季节必须严格匹配：{{季节}}。发型氛围、服装保留、背景色温与细节建议都要服务该季节。
+- 预算必须严格参考：{{预算}}。如画面涉及护理、染烫、打理难度或执行成本，请控制在该预算感内。
+- 发型长短必须严格执行：{{发型长短}}。除非该长度明显不适合用户脸型，也必须在图中文字中说明调整理由。
+- 风格标签必须作为主审美方向：{{风格标签}}。三套发型都要围绕这些风格展开，不要跑偏到其他常见风格。
+- 必须保留：{{必须保留}}。
+- 必须避免：{{避免内容}}。
+- 补充关键词必须融入画面与文案：{{补充关键词}}。
+请在画面文案中清楚出现用户填写的场景与季节，让用户能看出本图是为该具体场景定制。
+
+【图片标题与副标题】
+主标题请明确写：
+AI发型美学方案
+英文副标题可写：
+AI Hair Style Inspiration Board
+小标题可根据用户气质自动生成，例如：
+Hair Reset for [气质关键词]
+或
+Best Hair Match for You
+也可以中英结合，例如：
+发型灵感 / Hair Inspiration
+气质转译 / Style Translation
+
+【整体版式要求】
+画面比例为横向 4:3，整体采用高端造型提案板 / hair editorial board / fashion board 风格。
+整张图建议分为以下模块，并保持层次清晰、留白舒适、结构有秩序：
+一、顶部标题区
+二、原始状态诊断区
+三、视觉元素提取区
+四、3套发型展示区（核心主视觉）
+五、发型分析区
+六、关键细节区
+七、适用场景 / 风格建议区
+八、底部总结区
+背景应干净克制，可使用奶白、暖白、浅灰、米白、淡卡其、浅雾灰等高级底色。
+画面中可适度使用细线框、模块编号、小标题、标签、色块、发质示意小样、分隔线、半透明信息框等元素增强提案感。
+不要太花哨，不要做成美发店促销海报，不要像发廊灯箱广告，不要像普通发型拼贴图，不要土味海报，不要过度装饰。
+
+【各板块详细要求】
+① 标题区 / Title Area
+在画面顶部清晰呈现：
+
+主标题：AI发型美学方案
+英文副标题：AI Hair Style Inspiration Board
+气质关键词：根据用户形象自动生成
+一句简洁说明，例如：
+"从脸型、五官、气质与发质出发，转译为 3 套可落地的发型方案。"
+标题区要简洁有力，有设计感，有造型提案板气质。
+
+
+② 原始状态诊断区 / Current Hair Diagnosis
+请在左上或左侧区域展示用户原始形象缩略图，并标注：
+
+原始发型 / Current Style
+脸型诊断（如鹅蛋脸、圆脸、方脸、长脸、心形脸、菱形脸等）
+发质说明（如细软、粗硬、自然卷、直发、发量偏少/偏多等）
+核心问题诊断：当前发型在比例、修饰、气质表达上存在哪些不足
+这一区要像"专业造型师的第一眼诊断"，精准、有依据、不敷衍。
+
+
+③ 视觉元素提取区 / Visual Extraction
+请将用户气质与脸型拆解为几个精致清晰的小模块：
+A. 适合色系 / Color Palette
+请推荐适合该用户的发色方案：
+
+推荐发色 3 个
+以小色卡形式展示，并标注色彩名称。
+颜色命名可以更审美化，例如：
+黑茶色、冷棕色、蜜糖棕、亚麻灰、深巧克力、焦糖奶茶色、雾感黑、莓果红、摩卡色、烟熏紫等。
+
+B. 风格关键词 / Style Keywords
+提炼 4—6 个关键词，例如：
+温柔、利落、慵懒、精致、法式、韩系、日系、复古、知性、冷艳、松弛、都市、文艺、清冷、甜美等。
+C. 轮廓方向 / Silhouette Direction
+提炼本次发型方案的轮廓方向，例如：
+脸部两侧柔和包裹、顶部蓬松增加颅顶高度、纵向线条拉长比例、刘海修饰颧骨、层次感碎发修饰下颌、S型弧度弱化方角等。
+D. 长度与层次 / Length & Layer
+提炼适合本次主题的长度与层次方向，例如：
+锁骨长度微层次、耳下短发精剪、中长发低层次、高层次碎剪、一刀切齐、前短后长渐变、公主切、狼尾等。
+E. 细节元素 / Details
+提炼 4—6 个细节关键词，例如：
+空气刘海、八字刘海、侧分线、胎毛碎发、耳后别发、外翻发尾、内扣弧度、纹理烫、发尾碎剪、高颅顶、S型大卷、湿发造型等。
+这一整区必须像"专业发型逻辑提取板"，清晰、精致、有内容但不拥挤。
+
+④ 3套发型展示区 / 3-Look Hair Plan
+这是整张图的绝对核心，请占据最大视觉权重。
+请明确展示 3 套完整发型，并按以下逻辑组织：
+Look 01：主视觉发型 / Hero Look
+
+这是整套方案的核心主视觉，视觉权重最大
+要最大程度承载气质升级效果，最完整、最鲜明、最有记忆点
+发型应更具风格表达力，更能凸显个人辨识度
+画面中人物展示应最大、最抓人
+
+Look 02：场景实用发型 / Practical Look
+
+保留适合用户的核心修饰逻辑与气质方向
+但整体更加适合用户填写的具体场景：{{场景}}
+如果场景不是通勤，不要写成通勤造型，而要按{{场景}}转译为真实可落地的实用发型
+强调在{{季节}}中好打理、好维持、适合实际出现
+
+Look 03：氛围强化发型 / Atmosphere Look
+
+保留适合用户的修饰逻辑，但比 Practical Look 更精致、更有记忆点
+必须围绕用户填写的{{场景}}做氛围升级，不要自动改成约会、聚会或展览
+强调细节感、氛围感与气质提升
+
+三套发型不要做得像三款毫无关系的造型，而必须保持统一气质下的系列感。
+
+⑤ 每套发型的信息结构 / Look Information
+每一套发型建议都配有以下信息：
+
+Look 名称（Hero / Practical / Atmosphere）
+中文场景标签（主视觉 / {{场景}}实用 / {{场景}}氛围）
+风格关键词（2—4个）
+发型构成（长度 / 刘海 / 层次 / 发色 / 打理方式）
+一句简短说明，解释这套发型的设计逻辑
+这部分要看起来像专业造型师提案说明，而不是随便写标签。
+
+
+⑥ 关键细节区 / Key Hair Details
+请展示 5—7 个最关键的设计细节，作为整套方案的技术骨架。
+例如：
+
+刘海形态
+颅顶处理
+两侧碎发修饰
+发尾走向
+发色方案
+卷度/纹理
+打理难度
+每个细节都要有清晰的小图或示意展示，并配一句简洁说明，解释它在整体造型中的作用。
+例如：
+修饰高颧骨
+增加颅顶高度
+柔化下颌线条
+拉长脸部比例
+增加发量视觉感
+提升整体精致度
+平衡五官比例
+关键细节区要体现"这不是一张纯概念图，而是可拆解、可执行的发型提案"。
+
+
+⑦ 适用场景 / 风格建议区
+请做一个小型模块，包含：
+A. Best For / 适合场景
+必须优先写用户填写的场景：{{场景}}，并只补充与该场景相邻的 2-3 个延展场景。
+不要固定罗列通勤、约会、聚会、展览、旅行、日常、拍照、面试、婚礼宾客等模板示例。
+B. 气质适配 / Style Suitability
+简要说明这套发型方案适合什么样的气质或风格偏好，例如：
+适合喜欢温柔知性、利落都市、慵懒法式、清冷文艺或甜美韩系风格的人群。
+C. 打理建议 / Styling Notes
+总结 2—4 条关键打理建议，这一块要增强实用性和落地性。
+例如：
+日常用吹风机+圆梳即可成型、每周一次发膜养护、出门前喷定型喷雾保持弧度等。
+
+⑧ 上头效果要求 / On-Head Styling Effect
+三套发型必须都清晰展示"人物实际剪完后的完整效果"。
+要求：
+
+人物头部与肩部清晰可见
+保留用户本人身份辨识度、五官结构与气质特征
+发型细节、层次、发色、刘海处理清楚
+每套发型的正面与微侧面都应有所展示
+Hero Look 可更具主视觉张力
+Work Look 更利落自然
+Date Look 更精致柔和
+
+必须严格保留用户本人的身份相似度，让人一看就知道是同一个人换了一个更适合的发型。
+
+⑨ 底部总结区 / Final Note
+请在底部或右下角写一句清晰有力的总结语，例如：
+"这份方案并非简单推荐流行发型，而是基于你的脸型比例、五官特征与个人气质，转译为一组兼具修饰效果与场景实穿性的发型提案。"
+这句总结要起到"收尾 + 提升专业感"的作用。
+
+【重要生成原则】
+
+发型方案必须基于用户本人的脸型、五官、发质、气质进行分析，不是随机推荐。
+如果有参考发型图，应做"灵感转译"，结合用户本人条件适配，不要机械照抄。
+整套方案必须具备统一性、系列感、完成度。
+三套发型必须形成清晰逻辑：
+
+Hero Look：最强风格表达
+Practical Look：最贴合{{场景}}且好打理
+Atmosphere Look：最适合{{场景}}中的氛围强化
+
+
+整张图必须同时具备：
+
+脸型与原始发型诊断
+发色 / 轮廓 / 层次分析
+3 套完整发型展示
+关键细节说明
+场景适配建议
+专业排版设计感
+
+
+严格保留用户本人身份相似度，不能造成人物变形、丑化或失真。
+最终请输出一张横向 4:3 的高完成度「AI发型美学方案」专业提案图。
+用户第一眼应被整体审美吸引，第二眼能看懂每套发型为什么适合自己，第三眼会觉得这 3 套方案既高级又真实可剪。
+
+【用户可调关键词】
+场景：{{场景}}
+季节：{{季节}}
+预算：{{预算}}
+发型长短：{{发型长短}}
+风格标签：{{风格标签}}
+必须保留：{{必须保留}}
+避免内容：{{避免内容}}
+补充关键词：{{补充关键词}}。`,
+      outfit: `请根据用户上传的正面形象照片，生成一张横向 4:3 的高完成度「AI穿搭美学方案 / AI Outfit Style Inspiration Board」。
+
+【任务定位】
+这不是普通穿搭拼图，不是简单的几套衣服展示，也不是电商商品推荐图，而是一张兼具「体型分析 + 气质诊断 + 视觉转译 + 3套完整穿搭方案 + 专业提案感 + 实际上身效果」的高质量穿搭灵感设计图。
+整张图的核心目标是：
+1. 清楚呈现用户原始造型状态与体型特征；
+2. 从身型比例、肩线走向、腰线位置、腿部线条、肤色基调、气质风格中提取适合的穿搭方向；
+3. 将这些分析转译为 3 套有逻辑的完整穿搭方案；
+4. 让用户第一眼觉得高级、时髦、专业，第二眼能看懂每套方案为什么这样设计，第三眼觉得这 3 套 look 既有审美表达，也真实可穿。
+
+---
+
+【输入规则】
+用户上传的本人正面形象照片，是本次生成的核心参考。
+请严格保留用户本人的身份相似度、五官结构、脸型比例、年龄感、皮肤真实轮廓、表情气质，让人瞬间能认出是同一个人。
+本次升级重点放在服装廓形、色彩搭配、面料选择、上下装比例、鞋履衔接、包袋配饰、叠穿层次、整体风格调性等穿搭方案建议上。
+不要改变五官、不要瘦脸、不要磨皮美颜、不要靠妆容提升效果。
+
+【用户填写项硬约束】
+以下用户填写内容不是参考项，而是本次生成必须优先执行的硬约束：
+- 场景必须严格围绕：{{场景}}。不要自行替换成通勤、约会、聚会、展览、旅行、日常、拍照等模板示例，除非用户填写的场景本身就是这些内容。
+- 季节必须严格匹配：{{季节}}。面料厚薄、露肤度、配色冷暖、鞋包选择与背景氛围都要服务该季节。
+- 城市与天气必须纳入穿搭判断：{{城市}}，{{天气}}，当前气温：{{气温}}。请根据实际气温决定外套厚度、内搭层次、露肤度、鞋履材质和是否需要防风/防晒/防雨。
+- 预算必须严格控制：{{预算}}。单品质感、搭配复杂度、配饰数量与可落地程度都要符合该预算感。
+- 发型长短必须纳入整体造型协调：{{发型长短}}。如画面涉及头发、帽子、领口、耳饰或肩颈比例，必须与该长度协调。
+- 风格标签必须作为主审美方向：{{风格标签}}。三套穿搭都要围绕这些风格展开，不要跑偏到其他常见风格。
+- 必须保留：{{必须保留}}。
+- 必须避免：{{避免内容}}。
+- 补充关键词必须融入画面与文案：{{补充关键词}}。
+请在画面文案中清楚出现用户填写的场景、季节与预算，让用户能看出本图是为该具体场景定制。
+
+---
+
+【图片标题与副标题】
+主标题请明确写：
+AI穿搭美学方案
+英文副标题可写：
+AI Outfit Style Inspiration Board
+小标题可根据用户气质自动生成，例如：
+Style Reset for [气质关键词]
+或
+Best Outfit Match for You
+也可以中英结合，例如：
+穿搭灵感 / Outfit Inspiration
+风格转译 / Style Translation
+
+---
+
+【整体版式要求】
+画面比例为横向 4:3，整体采用高端造型提案板 / outfit editorial board / fashion board 风格。
+整张图建议分为以下模块，并保持层次清晰、留白舒适、结构有秩序：
+一、顶部标题区
+二、原始状态诊断区
+三、视觉元素提取区
+四、3套穿搭方案展示区（核心主视觉）
+五、穿搭分析区
+六、关键单品区
+七、同款/相似款购买引导区
+八、适用场景 / 风格建议区
+九、底部总结区
+背景应干净克制，可使用奶白、暖白、浅灰、米白、淡卡其、浅雾灰等高级底色。
+画面中可适度使用细线框、模块编号、小标题、标签、色块、面料小样、分隔线、半透明信息框等元素增强提案感。
+不要太花哨，不要做成电商详情页，不要像淘宝商品图，不要像普通穿搭拼贴图，不要土味海报，不要过度装饰。
+
+---
+
+【各板块详细要求】
+
+① 标题区 / Title Area
+在画面顶部清晰呈现：
+- 主标题：AI穿搭美学方案
+- 英文副标题：AI Outfit Style Inspiration Board
+- 气质关键词：根据用户形象自动生成
+- 一句简洁说明，例如：
+"从体型、比例、肤色与气质出发，转译为 3 套可落地的穿搭方案。"
+标题区要简洁有力，有设计感，有造型提案板气质。
+
+---
+
+② 原始状态诊断区 / Current Style Diagnosis
+请在左上或左侧区域展示用户原始形象缩略图，并标注：
+- 原始风格 / Current Style
+- 身型诊断（如沙漏型、梨形、苹果型、直筒型、倒三角型等）
+- 肤色调性（如暖白皮、冷白皮、自然肤色、小麦色等）
+- 比例分析（如腰线高低、肩宽胯宽比、腿部比例、上身与下身长度等）
+- 核心问题诊断：当前穿搭在廓形、比例、色彩、风格表达上存在哪些不足
+这一区要像"专业造型师的第一眼诊断"，精准、有依据、不敷衍。
+
+---
+
+③ 视觉元素提取区 / Visual Extraction
+请将用户气质与身型特征拆解为几个精致清晰的小模块：
+
+A. 色彩系统 / Color Palette
+请推荐适合该用户的穿搭色系：
+- 主色 3 个
+- 辅助色 2 个
+- 点缀色 1 个
+以小色卡形式展示，并标注色彩名称。
+颜色命名可以更审美化，例如：
+奶油白、雾霾灰、酒红、墨绿、深海蓝、卡其、焦糖棕、银灰、暖杏、黑曜石色等。
+
+B. 风格关键词 / Style Keywords
+提炼 4—6 个关键词，例如：
+复古、克制、浪漫、都市、冷艳、松弛、知性、文艺、轻奢、法式、韩系、未来感、清冷、柔和等。
+
+C. 廓形语言 / Silhouette
+提炼本次穿搭方案的轮廓方向，例如：
+修长直线、微宽松、上短下长、收腰、垂坠感、结构感外套、高腰下装、长线条延伸、柔和曲线、A字轮廓等。
+
+D. 材质语言 / Texture & Fabric
+提炼适合本次主题的面料方向，例如：
+西装面料、针织、真丝感、牛仔、皮革、雪纺、棉质、羊毛混纺、缎面、亚麻、灯芯绒、尼龙机能等。
+
+E. 细节元素 / Details
+提炼 4—6 个细节关键词，例如：
+翻领、立领、腰带、压褶、金属扣件、滚边、拼接、格纹、盘扣、褶皱、刺绣、丝巾、细带鞋、复古包型等。
+这一整区必须像"专业穿搭逻辑提取板"，清晰、精致、有内容但不拥挤。
+
+---
+
+④ 3套穿搭方案展示区 / 3-Look Outfit Plan
+这是整张图的绝对核心，请占据最大视觉权重。
+请明确展示 3 套完整造型，并按以下逻辑组织：
+
+Look 01：主视觉造型 / Hero Look
+- 这是整套方案的核心主视觉，视觉权重最大
+- 要最大程度承载风格表达，最完整、最鲜明、最有记忆点
+- 造型应更具风格张力，更能凸显个人辨识度
+- 画面中人物展示应最大、最抓人
+
+Look 02：场景实穿造型 / Practical Look
+- 保留适合用户的核心廓形逻辑与气质方向
+- 但整体必须更加适合用户填写的具体场景：{{场景}}
+- 如果场景不是通勤，不要写成通勤造型，而要按{{场景}}转译为真实可穿的实用造型
+- 强调在{{季节}}中舒服、可落地，并符合{{预算}}
+
+Look 03：场景氛围造型 / Atmosphere Look
+- 保留适合用户的廓形逻辑，但比 Practical Look 更精致、更有氛围感
+- 必须围绕用户填写的{{场景}}做氛围升级，不要自动改成约会、聚会、展览或轻社交
+- 强调细节感、氛围感与气质提升
+
+三套造型不要做得像三套毫无关系的搭配，而必须保持统一气质下的系列感。
+
+---
+
+⑤ 每套造型的信息结构 / Look Information
+每一套穿搭建议都配有以下信息：
+- Look 名称（Hero / Practical / Atmosphere）
+- 中文场景标签（主视觉 / {{场景}}实穿 / {{场景}}氛围）
+- 风格关键词（2—4个）
+- 搭配构成（上装 / 下装 / 鞋 / 包 / 饰品）
+- 一句简短说明，解释这套造型的搭配逻辑
+这部分要看起来像专业造型师提案说明，而不是随便写标签。
+
+---
+
+⑥ 关键单品区 / Key Pieces
+请展示 5—7 个最关键的核心服装单品，作为整套方案的搭配骨架。
+例如：
+- 外套
+- 上衣
+- 下装
+- 连衣裙 / 半裙
+- 鞋履
+- 包袋
+- 饰品
+每个单品都要有清晰的小图或图标式展示，并配一句简洁说明，解释它在整体搭配中的作用。
+例如：
+- 强化轮廓
+- 呼应主题色
+- 提升整体完整度
+- 平衡正式与时髦感
+- 增加女性气质
+- 增强结构感
+- 丰富层次
+关键单品区要体现"这不是一张纯概念图，而是可拆解、可执行的穿搭提案"。
+
+---
+
+⑦ 同款/相似款购买引导区
+请在画面中加入一个克制、小型、清晰的购买引导模块，标题可写：
+同款灵感购买 / Shop The Look / 穿搭同款清单 / Outfit Shopping Guide。
+
+这不是电商广告图，不是商品详情页，不要出现大促销、大红价格、夸张按钮或直播间风格。
+它的作用是把 3 套穿搭方案拆成可购买、可搜索、可替代的单品清单，方便后续接淘宝联盟、京东联盟、拼多多联盟。
+
+请按 Look 01 / Look 02 / Look 03 拆解可购买项，每套至少包含 4-6 个关键品类，例如：
+- 外套 / 上衣 / 内搭
+- 裤装 / 半裙 / 连衣裙
+- 鞋履 / 包袋
+- 耳饰 / 项链 / 腰带 / 丝巾 / 帽子
+- 场景配件或拍摄小物
+
+每个购买项请给出：
+- 品类名称
+- 对应 Look
+- 搜索关键词
+- 颜色 / 材质 / 廓形 / 风格建议
+- 预算层级
+- 适配原因
+- 可替代关键词
+- 平台入口标签
+
+平台入口请明确包含：
+淘宝联盟
+京东联盟
+拼多多联盟
+
+请只生成稳定的搜索关键词或平台入口标签，不要伪造具体商品详情页、店铺名、真实价格、销量、优惠券或真实联盟链接。
+真实商品检索、佣金参数与转链由后端系统完成；画面中只需要体现"可购买路径"和"搜索词方向"。
+
+购买引导区必须服务本次用户填写的场景：{{场景}}、季节：{{季节}}、预算：{{预算}} 和风格标签：{{风格标签}}。
+不要推荐与三套穿搭方案无关的随机爆款。
+
+---
+
+⑧ 适用场景 / 风格建议区
+请做一个小型模块，包含：
+
+A. Best For / 适合场景
+必须优先写用户填写的场景：{{场景}}，并只补充与该场景相邻的 2-3 个延展场景。
+不要固定罗列通勤、约会、聚会、展览、旅行、日常、拍照、面试、婚礼宾客等模板示例。
+
+B. 气质适配 / Style Suitability
+简要说明这套穿搭方案适合什么样的气质或风格偏好，例如：
+适合喜欢低饱和、设计感、都市感、文艺感、轻复古或克制高级感的人群。
+
+C. 搭配建议 / Styling Notes
+总结 2—4 条关键搭配建议，这一块要增强实用性和落地性。
+例如：
+请围绕{{场景}}与{{季节}}给出建议，例如如何控制预算、如何根据场景增减配饰、如何选择面料和鞋包以保证可穿性。
+
+---
+
+⑨ 上身效果要求 / On-Body Styling Effect
+三套穿搭必须都清晰展示"人物实际穿上后的完整效果"。
+要求：
+- 人物全身清晰可见
+- 人物比例自然，审美在线
+- 服装细节、层次、鞋包配饰清楚
+- 造型完整，不要只拍半身
+- Hero Look 可更具主视觉张力
+- Work Look 更利落自然
+- Date Look 更精致柔和
+
+必须严格保留用户本人的身份相似度，让人一看就知道是同一个人换了一身更合适的穿搭。
+
+---
+
+⑩ 底部总结区 / Final Note
+请在底部或右下角写一句清晰有力的总结语，例如：
+"这份方案并非简单推荐流行单品，而是基于你的体型比例、肤色基调与个人气质，转译为一组兼具审美表达与场景实穿性的穿搭提案。"
+这句总结要起到"收尾 + 提升专业感"的作用。
+
+---
+
+【重要生成原则】
+1. 穿搭方案必须基于用户本人的体型、比例、肤色、气质进行分析，不是随机推荐。
+2. 如果有参考穿搭图，应做"灵感转译"，结合用户本人条件适配，不要机械照抄。
+3. 整套方案必须具备统一性、系列感、完成度。
+4. 三套造型必须形成清晰逻辑：
+   - Hero Look：最强风格表达
+   - Practical Look：最贴合{{场景}}且真实可穿
+   - Atmosphere Look：最适合{{场景}}中的氛围强化
+5. 整张图必须同时具备：
+   - 体型与原始风格诊断
+   - 色彩 / 廓形 / 材质分析
+   - 3 套完整穿搭展示
+   - 关键单品说明
+   - 同款/相似款购买引导
+   - 场景适配建议
+   - 专业排版设计感
+6. 严格保留用户本人身份相似度，不能造成人物变形、丑化或失真。
+最终请输出一张横向 4:3 的高完成度「AI穿搭美学方案」专业提案图。
+用户第一眼应被整体审美吸引，第二眼能看懂每套穿搭为什么适合自己，第三眼会觉得这 3 套方案既高级又真实可穿。
+
+【用户可调关键词】
+场景：{{场景}}
+季节：{{季节}}
+城市：{{城市}}
+气温：{{气温}}
+天气：{{天气}}
+预算：{{预算}}
+发型长短：{{发型长短}}
+风格标签：{{风格标签}}
+必须保留：{{必须保留}}
+避免内容：{{避免内容}}
+补充关键词：{{补充关键词}}。`,
+      wardrobe: `请根据用户上传的本人照片、批量衣橱照片、订单导入信息与灵感穿搭图，生成一张横向 4:3 的高完成度「AI电子衣橱搭配工作台 / AI Smart Wardrobe Styling Board」。
+
+【任务定位】
+这不是普通穿搭推荐，也不是电商商品图，而是一个围绕用户真实衣橱运行的 AI 造型系统。请同时完成：
+1. 创建电子衣橱：把用户上传和订单导入的衣物视作真实库存，自动抠图、识别品类、颜色、季节、材质、版型和风格；
+2. 贴纸式搭配：把上衣、下装、鞋包、饰品像可移动贴纸一样组织成搭配板，让用户不翻乱衣柜也能看见组合效果；
+3. AI智能穿搭推荐：基于真实衣橱、身材信息、风格偏好、天气温度与具体场景，推荐今日穿搭、通勤、约会、旅行、出差等方案；
+4. 一衣多穿：针对已经买了但不会搭配的重点单品，生成多场景、多风格、可复用的搭配模板；
+5. 灵感图复刻：分析用户收藏或上传的小红书、电商、杂志穿搭图，从用户自己的衣橱中匹配相似单品，生成「用我已有衣服复刻这套」方案。
+
+【输入硬约束】
+- 本人/身材信息：{{身材信息}}。如果用户上传了本人照片，请优先按真实体型展示；如果用户选择梨形、H型、苹果型、沙漏型、倒三角、小个子或高个子，请在人物比例和搭配策略里明确体现。
+- 衣橱目标：{{衣橱目标}}。画面主叙事必须围绕该目标展开。
+- 已选衣橱单品：{{衣橱单品}}。
+- 衣橱识别结果：{{衣橱识别结果}}。
+- 重点单品：{{重点单品}}。如果目标是一衣多穿，必须围绕该单品输出至少 5 套模板。
+- 订单导入信息：{{订单导入信息}}。请把订单商品视为已购买或待入库单品，不要当作购物广告。
+- 灵感来源：{{灵感来源}}。如果存在灵感图，请识别其中的廓形、色彩、层次、鞋包和配饰，再用用户已有衣物做相似替代。
+- 场景：{{场景}}；季节：{{季节}}；城市：{{城市}}；天气：{{天气}}；当前气温：{{气温}}。
+- 预算：{{预算}}。优先使用已有衣物，新增购买只允许作为小范围补充。
+- 风格标签：{{风格标签}}。
+- 发型长短：{{发型长短}}，领口、帽子、耳饰、肩颈比例要与发型协调。
+- 必须保留：{{必须保留}}。
+- 必须避免：{{避免内容}}。
+- 补充关键词：{{补充关键词}}。
+
+【衣橱识别要求】
+请把每件衣物整理成电子衣橱资产卡，卡片需包含：
+- 品类：上衣 / 下装 / 连衣裙 / 外套 / 鞋子 / 包袋 / 配饰 / 帽子 / 其他
+- 颜色：主色、辅助色、适合搭配的中性色或强调色
+- 季节：春夏 / 秋冬 / 四季通用 / 雨天或防晒等天气属性
+- 材质：棉、针织、牛仔、西装料、皮革、缎面、雪纺、羊毛、尼龙、金属、帆布等
+- 版型：宽松、修身、直筒、A字、短款、长线条、高腰、垂坠、结构感等
+- 风格：通勤、休闲、甜酷、法式、韩系、轻熟、运动、复古、极简等
+如果照片是平铺图、订单图或截图，也要合理转译为可穿上身的真实衣物。
+
+【真实上身与贴纸搭配要求】
+请生成用户本人全身上身效果，保留身份相似度、五官、脸型、肤色、年龄感和自然身材比例。
+衣服必须真实穿在身上，褶皱、遮挡、袖长、腰线、鞋包位置和配饰关系都要合理。
+同时在画面中加入一个「贴纸搭配区」，展示若干单品从电子衣橱中被拖拽组合的效果，单品边缘干净、有轻微投影、像真实可移动贴纸。
+
+【AI推荐方案】
+请至少输出 5 个场景方案：
+1. 今日穿搭：根据{{城市}}、{{气温}}、{{天气}}判断厚薄、层次、防晒、防雨、防风和鞋履材质。
+2. 通勤穿搭：强调利落、得体、舒适和可重复穿。
+3. 约会穿搭：强调氛围、比例、色彩和细节。
+4. 旅行穿搭：强调舒适、拍照效果、行李复用率和鞋包实用性。
+5. 出差穿搭：强调正式度、易打理、换场景能力和少量单品多套组合。
+每个方案都要注明使用哪些已有单品、为什么适合该体型和天气，以及可替换单品。
+
+【一衣多穿模板】
+如果用户选择了重点单品或目标包含一衣多穿，请生成「一衣多穿模板」：
+- 模板 A：今日快速出门
+- 模板 B：通勤/会议
+- 模板 C：约会/聚餐
+- 模板 D：旅行/拍照
+- 模板 E：周末休闲
+每个模板必须明确：上衣、下装、鞋、包、配饰、颜色逻辑、身材修饰点、适合温度、可替换单品。
+重点单品必须在每套中出现，不要用其他单品替代它。
+
+【灵感图复刻】
+如果用户上传或收藏了灵感图，请做一个「用我已有衣服复刻这套」模块：
+1. 先拆解灵感图：主廓形、主色、层次、鞋包、配饰、氛围关键词；
+2. 再从{{衣橱单品}}中寻找相似单品，并按相似度标注：高匹配 / 可替代 / 缺口；
+3. 用已有衣服生成复刻 Look，尽量不要新增购买；
+4. 如果缺少关键单品，只建议 1-2 个最低成本补充项，并写明搜索关键词，不伪造真实店铺、价格或销量；
+5. 复刻不是机械照抄，要结合{{身材信息}}和{{场景}}做适配。
+
+【画面结构】
+请输出一张专业提案图，包含：
+一、顶部标题：AI电子衣橱搭配工作台 / AI Smart Wardrobe Styling Board
+二、用户真实体型与风格诊断
+三、电子衣橱资产区：批量单品卡，标注品类、颜色、季节、材质
+四、贴纸搭配区：自由拖拽组合后的上衣、下装、鞋包、饰品布局
+五、本人真实上身主视觉
+六、今日 / 通勤 / 约会 / 旅行 / 出差 5 套智能推荐
+七、一衣多穿模板
+八、灵感图复刻方案
+九、天气与场景适配判断
+十、底部总结：说明如何用已有衣服解决今天到底穿什么
+
+【重要原则】
+优先使用用户已有衣服，不要把核心逻辑变成购买推荐。
+每套方案都要真实可穿、能落地、可解释。
+不要改变用户的身份相似度，不要夸张修图，不要让衣服悬浮或贴图感明显。
+如果衣橱单品不足，请清楚说明缺口，并用已有单品做最接近替代。
+
+【用户可调关键词】
+衣橱目标：{{衣橱目标}}
+身材信息：{{身材信息}}
+重点单品：{{重点单品}}
+衣橱单品：{{衣橱单品}}
+衣橱识别结果：{{衣橱识别结果}}
+订单导入信息：{{订单导入信息}}
+灵感来源：{{灵感来源}}
+场景：{{场景}}
+季节：{{季节}}
+城市：{{城市}}
+气温：{{气温}}
+天气：{{天气}}
+预算：{{预算}}
+发型长短：{{发型长短}}
+风格标签：{{风格标签}}
+必须保留：{{必须保留}}
+避免内容：{{避免内容}}
+补充关键词：{{补充关键词}}。`,
+      commerce: `请根据用户上传的正面形象照片，生成一张横向4:3高完成度「AI国风形象企划方案 / AI Cosplay & Hanfu Style Inspiration Board」。
+
+【任务定位】
+
+这不是普通COS推荐图，不是简单角色拼贴，不是汉服商品展示页，而是一张兼具：
+
+• 面部气质分析
+• 五官风格诊断
+• 古风角色适配分析
+• Cosplay角色推荐
+• 汉服风格转译
+• 实际上身效果展示
+• 专业视觉企划案
+
+的高质量角色形象提案板。
+
+整张图的核心目标：
+
+1. 分析用户真实长相与气质特点；
+2. 提取适合的古风、仙侠、武侠、二次元角色方向；
+3. 转译为3套完整角色造型方案；
+4. 呈现用户真实扮演后的视觉效果；
+5. 让用户知道自己最适合什么类型的COS与汉服风格。
+
+【身份保留要求】
+
+严格保留用户本人：
+
+• 五官结构
+• 脸型比例
+• 年龄感
+• 神态特征
+• 气质特征
+
+必须让人一眼认出是用户本人。
+
+禁止：
+
+• 换脸
+• AI网红脸
+• 过度磨皮
+• 夸张美颜
+• 改变种族特征
+
+重点提升：
+
+• 发型
+• 妆造
+• 汉服造型
+• COS服装
+• 配饰设计
+• 氛围感
+
+【用户填写项硬约束】
+以下用户填写内容不是参考项，而是本次生成必须优先执行的硬约束：
+- 场景必须严格围绕：{{场景}}。不要自行替换成竹林、古镇、宫殿、庭院、湖畔、花海、雪景、敦煌遗迹、摄影棚等模板示例，除非用户填写的场景本身就是这些内容。
+- 季节必须严格匹配：{{季节}}。服装厚薄、色彩冷暖、光线、背景氛围、配饰材质都要服务该季节。
+- 预算必须严格参考：{{预算}}。服装复杂度、配饰数量、妆造精细度与拍摄方案要符合该预算感。
+- 发型长短必须严格纳入妆造：{{发型长短}}。三套角色方案的发型、发饰、头冠与肩颈比例都要围绕该长度设计。
+- 风格标签必须作为主审美方向：{{风格标签}}。国风、汉服、Cosplay 的角色选择和视觉气质都要围绕这些标签展开。
+- 必须保留：{{必须保留}}。
+- 必须避免：{{避免内容}}。
+- 补充关键词必须融入画面与文案：{{补充关键词}}。
+请在画面文案中清楚出现用户填写的场景、季节与预算，让用户能看出本图是为该具体场景定制。
+
+【标题区】
+
+主标题：
+
+AI国风形象企划方案
+
+英文副标题：
+
+AI Cosplay & Hanfu Style Inspiration Board
+
+副标题自动生成：
+
+例如：
+
+Ancient Elegance for You
+Your Perfect Character Match
+国风角色适配计划
+古风气质转译方案
+
+【整体版式】
+
+横向4:3
+
+采用：
+
+高级角色设定板
+Concept Art Board
+Character Design Proposal
+国风视觉企划案
+
+风格。
+
+背景：
+
+米白
+宣纸纹理
+浅灰
+水墨留白
+淡金色点缀
+
+整体兼具：
+
+国风美学
+高级感
+设计感
+影视角色企划感
+
+【板块结构】
+
+① 标题区
+
+② 真人形象分析区
+
+③ 气质提取区
+
+④ 角色适配分析区
+
+⑤ 三套角色方案展示区（主视觉）
+
+⑥ 妆造与配饰区
+
+⑦ 汉服/COS风格推荐区
+
+⑧ 场景展示区
+
+⑨ 同款/相似款购买引导区
+
+⑩ 总结区
+
+【真人形象分析区】
+
+展示用户原始照片缩略图。
+
+分析内容：
+
+• 五官特征
+• 面部轮廓
+• 眼型
+• 鼻型
+• 气质类型
+• 年龄感
+• 气场方向
+
+例如：
+
+清冷系
+甜美系
+英气系
+少年感
+御姐感
+仙气感
+侠客感
+贵气感
+破碎感
+
+【气质提取区】
+
+A. 气质关键词
+
+4-6个关键词
+
+例如：
+
+仙气
+清冷
+贵气
+温柔
+神秘
+侠气
+灵动
+冷艳
+少年感
+
+B. 色彩系统
+
+主色3个
+
+辅助色2个
+
+点缀色1个
+
+例如：
+
+月白
+竹青
+胭脂红
+墨黑
+鎏金
+苍蓝
+
+C. 风格方向
+
+例如：
+
+魏晋风
+唐风
+宋制
+明制
+敦煌风
+仙侠风
+武侠风
+妖族风
+神女风
+宫廷风
+二次元国风
+
+D. 元素语言
+
+例如：
+
+广袖
+披帛
+云肩
+发冠
+簪花
+流苏
+刺绣
+暗纹
+金属护甲
+玉佩
+团扇
+长剑
+
+【三套角色方案展示区】
+
+这是全图核心。
+
+Look 01：
+命定角色 / Destiny Character
+
+视觉权重最大。
+
+根据用户长相推荐最适合的角色。
+
+例如：
+
+神女
+仙君
+剑修
+魔尊
+世家公子
+郡主
+女帝
+狐妖
+花神
+
+要求：
+
+人物最大
+最惊艳
+最具辨识度
+
+Look 02：
+汉服形象 / Hanfu Look
+
+展示最适合用户的汉服方向。
+
+可自动匹配：
+
+唐制
+宋制
+明制
+魏晋风
+
+要求：
+
+真实可穿
+高级审美
+必须适合用户填写的具体场景：{{场景}}
+不要自动改成日常汉服摄影，除非用户填写的场景就是日常汉服摄影
+
+Look 03：
+Cosplay形象 / Cosplay Look
+
+推荐最适合用户的动漫、游戏或影视角色。
+
+例如：
+
+原神
+崩坏
+王者荣耀
+永劫无间
+剑网3
+天官赐福
+魔道祖师
+狐妖小红娘
+
+根据用户气质自动选择。
+
+【角色信息说明】
+
+每套方案都要包含：
+
+角色名称
+
+风格标签
+
+适配原因
+
+服装组成
+
+发型设计
+
+妆容方向
+
+配饰元素
+
+一句专业说明：
+
+解释为什么适合用户。
+
+【关键妆造区】
+
+展示：
+
+• 发型
+• 发饰
+• 耳饰
+• 发冠
+• 团扇
+• 长剑
+• 玉佩
+• 披帛
+
+每项附一句说明：
+
+例如：
+
+增强仙气感
+强化角色识别度
+提升贵气氛围
+增加视觉层次
+
+【场景展示区】
+
+必须围绕用户填写的场景：{{场景}}设计拍摄场景与画面氛围。
+如果需要补充延展场景，只能补充与{{场景}}直接相关的 2-3 个场景。
+不要固定套用以下示例；它们仅在与用户场景匹配时可参考：
+
+竹林
+古镇
+宫殿
+庭院
+湖畔
+花海
+雪景
+敦煌遗迹
+国风摄影棚
+
+【同款/相似款购买引导区】
+
+请在画面中加入一个克制、小型、清晰的购买引导模块，标题可写：
+
+同款灵感购买
+Shop The Look
+国风同款清单
+Hanfu & Cosplay Shopping Guide
+
+这不是电商广告图，不是商品详情页，不要出现大促销、大红价格、夸张按钮或直播间风格。
+它的作用是把三套角色方案拆成可购买、可搜索、可替代的妆造清单，方便后续接淘宝联盟、京东联盟、拼多多联盟。
+
+请按 Look 01 / Look 02 / Look 03 拆解可购买项，每套至少包含 4-6 个关键品类，例如：
+
+• 汉服套装 / COS服主体
+• 外袍 / 披帛 / 云肩 / 腰封
+• 假发 / 发包 / 发片
+• 发冠 / 簪花 / 流苏发饰
+• 耳饰 / 项链 / 玉佩 / 香囊
+• 团扇 / 长剑 / 油纸伞 / 灯笼 / 法器
+• 鞋履 / 内搭 / 袜靴
+• 拍摄小道具 / 场景配件
+
+每个购买项请给出：
+
+品类名称
+对应 Look
+搜索关键词
+颜色 / 材质 / 朝代制式 / 角色风格建议
+预算层级
+适配原因
+可替代关键词
+平台入口标签
+
+平台入口请明确包含：
+
+淘宝联盟
+京东联盟
+拼多多联盟
+
+请只生成稳定的搜索关键词或平台入口标签，不要伪造具体商品详情页、店铺名、真实价格、销量、优惠券或真实联盟链接。
+真实商品检索、佣金参数与转链由后端系统完成；画面中只需要体现“可购买路径”和“搜索词方向”。
+
+示例格式：
+
+淘宝联盟：月白 宋制 汉服 套装 清冷
+京东联盟：国风 发冠 流苏 发饰 仙侠
+拼多多联盟：古风 长剑 道具 拍照 COS
+
+购买引导区必须服务本次用户填写的场景：{{场景}}、季节：{{季节}}、预算：{{预算}} 和风格标签：{{风格标签}}。
+不要推荐与三套角色方案无关的随机爆款。
+
+【上身效果要求】
+
+三套方案必须全部展示：
+
+用户本人实际穿上后的完整效果。
+
+要求：
+
+全身展示
+服装细节清晰
+发饰完整
+妆造完整
+气质统一
+
+严格保持用户本人身份相似度。
+
+【底部总结】
+
+例如：
+
+“本方案并非简单推荐热门角色，而是基于你的面部特征、气质风格与视觉识别度进行角色转译，为你匹配最具表现力与完成度的国风形象方案。”
+
+【最终目标】
+
+生成一张横向4:3超高完成度视觉企划图。
+
+兼具：
+
+• 真人分析
+• 气质诊断
+• 汉服推荐
+• Cosplay推荐
+• 妆造设计
+• 场景建议
+• 同款/相似款购买引导
+• 实际上身效果
+
+整体效果达到：
+
+影视人物设定集
+游戏角色企划案
+高端造型顾问提案板
+杂志级国风视觉设计
+
+【用户可调关键词】
+场景：{{场景}}
+季节：{{季节}}
+预算：{{预算}}
+发型长短：{{发型长短}}
+风格标签：{{风格标签}}
+必须保留：{{必须保留}}
+避免内容：{{避免内容}}
+补充关键词：{{补充关键词}}。`
+    };
+
+    const pages = {
+      hair: { label: "发型", icon: "scissors" },
+      outfit: { label: "穿搭", icon: "shirt" },
+      wardrobe: { label: "衣橱", icon: "archive" },
+      commerce: { label: "国风COS", icon: "sparkles" }
+    };
+
+    const templateAreas = [...document.querySelectorAll("[data-template]")];
+    const resultAreas = [...document.querySelectorAll("[data-result]")];
+    const tokenInputs = [...document.querySelectorAll("[data-token]")];
+    const apiInputs = [...document.querySelectorAll("[data-api-field]")];
+    const styleChips = [...document.querySelectorAll("#styleChips .chip")];
+    const pageTabs = document.getElementById("pageTabs");
+    const workspace = document.querySelector(".workspace");
+    const layout = document.querySelector(".layout");
+    const activeStatus = document.getElementById("activeStatus");
+    const toast = document.getElementById("toast");
+    let activePage = "hair";
+    let inputCollapsed = (localStorage.getItem("yandaiInputCollapsed") ?? "false") === "true";
+    let promptCollapsed = (localStorage.getItem("yandaiPromptCollapsed") ?? "true") === "true";
+    let selectedPhotoFile = null;
+    let wardrobeItems = [];
+    let inspirationItems = [];
+
+    function loadSavedApiConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(API_CONFIG_KEY) || "{}");
+        apiInputs.forEach((input) => {
+          const key = input.dataset.apiField;
+          if (saved[key] !== undefined) input.value = saved[key];
+        });
+      } catch (error) {
+        localStorage.removeItem(API_CONFIG_KEY);
+      }
+    }
+
+    function saveApiConfig() {
+      const payload = {};
+      apiInputs.forEach((input) => {
+        payload[input.dataset.apiField] = input.value.trim();
+      });
+      localStorage.setItem(API_CONFIG_KEY, JSON.stringify(payload));
+      setApiTestStatus("接口配置已保存到本机浏览器。", "ok");
+      showToast("接口已保存");
+    }
+
+    function loadTemplates() {
+      let saved = {};
+      try {
+        const stored = JSON.parse(localStorage.getItem("stylePromptTemplates") || "{}");
+        saved = stored.version === TEMPLATE_VERSION ? stored.templates || {} : {};
+      } catch (error) {
+        saved = {};
+      }
+      templateAreas.forEach((area) => {
+        const key = area.dataset.template;
+        area.value = saved[key] || defaultTemplates[key];
+      });
+    }
+
+    function getTokens() {
+      const data = {};
+      const tokenDefaults = {
+        "场景": "未指定具体场景，请根据用户照片气质自动生成一个贴合主题的专属场景，不要固定套用通勤、约会、聚会等示例场景",
+        "季节": "四季通用",
+        "城市": "未查询城市",
+        "气温": "未查询气温",
+        "天气": "未查询天气，请按用户填写的季节与场景推荐",
+        "预算": "不限定预算",
+        "发型长短": "不限定长短",
+        "衣橱目标": "AI智能推荐今日穿搭",
+        "身材信息": "已上传本人照片，请基于真实体型判断",
+        "重点单品": "自动选择最需要解决搭配的已购单品",
+        "订单导入信息": "暂未导入订单；优先使用已上传衣橱照片",
+        "衣橱识别结果": "尚未识别衣橱单品",
+        "灵感来源": "暂未上传灵感图",
+        "必须保留": "保留人物身份相似度、自然肤色、真实五官比例",
+        "避免内容": "避免夸张妆容、过度磨皮、变形肢体、廉价影楼感",
+        "补充关键词": "自然光、干净背景、高清细节、专业提案板版式"
+      };
+      tokenInputs.forEach((input) => {
+        const key = input.dataset.token;
+        data[key] = input.value.trim() || tokenDefaults[key] || "";
+      });
+      data["风格标签"] = styleChips
+        .filter((chip) => chip.classList.contains("active"))
+        .map((chip) => chip.dataset.value)
+        .join("、") || "自然简约";
+      data["照片文件名"] = document.getElementById("photoName").textContent;
+      data["衣橱单品"] = getSelectedWardrobeSummary();
+      data["衣橱识别结果"] = getWardrobeRecognitionSummary();
+      data["重点单品"] = getFocusItemSummary(data["重点单品"]);
+      data["灵感来源"] = getInspirationSummary();
+      return data;
+    }
+
+    function getApiConfig() {
+      const data = {};
+      apiInputs.forEach((input) => {
+        data[input.dataset.apiField] = input.value.trim();
+      });
+      return {
+        endpoint: data.endpoint || "https://wisart.kuaileshifu.com",
+        backendBase: data.backendBase || "",
+        model: data.model || "gpt-image-2",
+        size: FIXED_IMAGE_SIZE,
+        n: 1,
+        format: "png",
+        apiKey: data.apiKey || "",
+        apiKeySet: Boolean(data.apiKey)
+      };
+    }
+
+    function fillTemplate(template, tokens) {
+      return template.replace(/\{\{([^}]+)\}\}/g, (_, rawKey) => {
+        const key = rawKey.trim();
+        return tokens[key] || `{{${key}}}`;
+      });
+    }
+
+    function saveTemplates() {
+      const payload = {};
+      templateAreas.forEach((area) => {
+        payload[area.dataset.template] = area.value;
+      });
+      localStorage.setItem("stylePromptTemplates", JSON.stringify({
+        version: TEMPLATE_VERSION,
+        templates: payload
+      }));
+    }
+
+    function renderTokenStrip(key, tokens) {
+      const strip = document.querySelector(`[data-token-strip="${key}"]`);
+      if (!strip) return;
+      const template = document.querySelector(`[data-template="${key}"]`).value;
+      const matches = [...new Set([...template.matchAll(/\{\{([^}]+)\}\}/g)].map((match) => match[1].trim()))];
+      strip.innerHTML = matches.map((token) => {
+        const value = tokens[token] || "未填";
+        const displayValue = value.length > 80 ? `${value.slice(0, 80)}...` : value;
+        return `<span class="token"><b>${escapeHtml(token)}</b>${escapeHtml(displayValue)}</span>`;
+      }).join("");
+    }
+
+    function getPagePrompt(pageKey = activePage) {
+      return document.querySelector(`[data-result="${pageKey}"]`)?.value || "";
+    }
+
+    function getActivePrompt() {
+      return getPagePrompt(activePage);
+    }
+
+    function normalizeEndpointBase(baseUrl) {
+      return String(baseUrl || "").trim().replace(/\/+$/, "");
+    }
+
+    function buildImageEndpointUrl(baseUrl, hasReferenceImage) {
+      const base = normalizeEndpointBase(baseUrl);
+      if (!base) return "";
+      if (/\/api\/images\/generate$/i.test(base)) return base;
+      if (/\/images\/(generations|edits)$/i.test(base)) {
+        return hasReferenceImage
+          ? base.replace(/\/images\/generations$/i, "/images/edits")
+          : base.replace(/\/images\/edits$/i, "/images/generations");
+      }
+      if (/\/v\d+$/i.test(base)) return `${base}/images/${hasReferenceImage ? "edits" : "generations"}`;
+      return `${base}/v1/images/${hasReferenceImage ? "edits" : "generations"}`;
+    }
+
+    function buildModelsEndpointUrl(baseUrl) {
+      const base = normalizeEndpointBase(baseUrl);
+      if (!base) return "";
+      if (/\/api\/images\/generate$/i.test(base)) return getLocalModelTestEndpoint();
+      if (/\/models$/i.test(base)) return base;
+      if (/\/images\/(generations|edits)$/i.test(base)) return base.replace(/\/images\/(generations|edits)$/i, "/models");
+      if (/\/v\d+$/i.test(base)) return `${base}/models`;
+      return `${base}/v1/models`;
+    }
+
+    function isProxyEndpoint(url) {
+      return /^\/api\//i.test(url) || /(^|\/\/)(localhost|127\.0\.0\.1)(:|\/)/i.test(url);
+    }
+
+    function buildImageRequest() {
+      const tokens = getTokens();
+      const api = getApiConfig();
+      const hasReferenceImage = Boolean(selectedPhotoFile);
+      const resolvedUrl = getBackendEndpoint("/api/images/generate", api);
+      const payload = {
+        method: "POST",
+        url: resolvedUrl,
+        upstream_base_url: api.endpoint,
+        headers: {
+          "Content-Type": hasReferenceImage ? "multipart/form-data" : "application/json",
+          "Authorization": "由后端代理添加"
+        },
+        body: {
+          base_url: api.endpoint,
+          model: api.model,
+          prompt: getActivePrompt(),
+          size: api.size,
+          n: api.n,
+          response_format: "b64_json",
+          preferred_output_format: api.format,
+          page_type: activePage,
+          input_type: hasReferenceImage ? "image_edit_with_reference" : "text_to_image",
+          reference_image: tokens["照片文件名"] === "未选择文件" ? null : {
+            file_name: tokens["照片文件名"],
+            usage: "identity_and_style_reference"
+          },
+          wardrobe_context: activePage === "wardrobe" ? {
+            goal: tokens["衣橱目标"],
+            body_profile: tokens["身材信息"],
+            focus_item: tokens["重点单品"],
+            selected_items: tokens["衣橱单品"],
+            recognition: tokens["衣橱识别结果"],
+            order_import: tokens["订单导入信息"],
+            inspiration: tokens["灵感来源"]
+          } : undefined
+        }
+      };
+      return payload;
+    }
+
+    function updateRequestPreview() {
+      const preview = document.getElementById("requestPreview");
+      if (!preview) return;
+      preview.value = JSON.stringify(buildImageRequest(), null, 2);
+    }
+
+    function getGenerationPanel(pageKey = activePage) {
+      const page = document.querySelector(`.page[data-page="${pageKey}"]`);
+      const stage = page?.querySelector(".visual-stage");
+      if (!stage) return null;
+      let panel = stage.querySelector(".generation-panel");
+      if (!panel) {
+        panel = document.createElement("div");
+        panel.className = "generation-panel";
+        panel.innerHTML = `
+          <div class="generation-status" data-generation-status>等待生成</div>
+        `;
+        stage.prepend(panel);
+      }
+      return panel;
+    }
+
+    function setGenerationStatus(message, isError = false, pageKey = activePage) {
+      const panel = getGenerationPanel(pageKey);
+      if (!panel) return;
+      const status = panel.querySelector("[data-generation-status]");
+      panel.classList.add("show");
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function toImageSrc(value, mimeType = "image/png") {
+      if (!value || typeof value !== "string") return "";
+      const text = value.trim();
+      if (/^(https?:|blob:|data:image\/)/i.test(text)) return text;
+      if (/^[A-Za-z0-9+/=\s]+$/.test(text) && text.length > 80) {
+        return `data:${mimeType || "image/png"};base64,${text.replace(/\s/g, "")}`;
+      }
+      return "";
+    }
+
+    function extractGeneratedImages(payload) {
+      const candidates = [];
+      const pushImage = (item) => {
+        if (!item) return;
+        if (typeof item === "string") {
+          const src = toImageSrc(item);
+          if (src) candidates.push({ src, label: "生成图" });
+          return;
+        }
+        const mimeType = item.mime_type || item.mimeType || "image/png";
+        const b64 = item.b64_json || item.b64Json || item.base64 || item.image_base64 || item.imageBase64;
+        const url = item.url || item.image_url || item.imageUrl || item.output_url || item.outputUrl;
+        const result = item.result || item.raw || item.data;
+        const src = toImageSrc(b64, mimeType) || toImageSrc(url, mimeType) || toImageSrc(result, mimeType);
+        if (src) {
+          candidates.push({ src, label: item.revised_prompt || item.revisedPrompt || "生成图" });
+        }
+      };
+
+      if (Array.isArray(payload?.data)) payload.data.forEach(pushImage);
+      if (Array.isArray(payload?.images)) payload.images.forEach(pushImage);
+      if (Array.isArray(payload?.output)) payload.output.forEach((item) => {
+        if (Array.isArray(item?.content)) item.content.forEach(pushImage);
+        pushImage(item);
+      });
+      pushImage(payload?.image);
+      pushImage(payload?.imageUrl);
+      pushImage(payload?.b64Json);
+      pushImage(payload?.result);
+      pushImage(payload);
+      return candidates.filter((image, index, list) => image.src && list.findIndex((item) => item.src === image.src) === index);
+    }
+
+    function replacePreviewImage(src, pageKey = activePage) {
+      const canvas = document.querySelector(`.mock-canvas[data-visual="${pageKey}"]`);
+      if (!canvas || !src) return;
+      canvas.classList.add("has-generated");
+      let image = canvas.querySelector(".generated-image");
+      if (!image) {
+        image = document.createElement("img");
+        image.className = "generated-image";
+        image.alt = "生成结果预览";
+        canvas.appendChild(image);
+      }
+      image.src = src;
+    }
+
+    function renderGeneratedImages(images, pageKey = activePage) {
+      if (images[0]) replacePreviewImage(images[0].src, pageKey);
+    }
+
+    function buildGenerationFormData(api, includeApiKey = false, pageKey = activePage, prompt = getPagePrompt(pageKey), referenceFile = selectedPhotoFile) {
+      const formData = new FormData();
+      formData.append("base_url", api.endpoint);
+      formData.append("model", api.model);
+      formData.append("prompt", prompt);
+      formData.append("size", api.size);
+      formData.append("n", String(api.n));
+      formData.append("response_format", "b64_json");
+      formData.append("page_type", pageKey);
+      if (includeApiKey && api.apiKey) formData.append("api_key", api.apiKey);
+      if (referenceFile) formData.append("image", referenceFile, referenceFile.name || "reference.png");
+      return formData;
+    }
+
+    function buildGenerationJsonBody(api, includeApiKey = false, pageKey = activePage, prompt = getPagePrompt(pageKey)) {
+      const body = {
+        base_url: api.endpoint,
+        model: api.model,
+        prompt,
+        size: api.size,
+        n: api.n,
+        response_format: "b64_json",
+        page_type: pageKey
+      };
+      if (includeApiKey && api.apiKey) body.api_key = api.apiKey;
+      return JSON.stringify(body);
+    }
+
+    function getBackendEndpoint(path, api = getApiConfig()) {
+      const cleanPath = path.startsWith("/") ? path : `/${path}`;
+      const configuredBase = normalizeEndpointBase(api.backendBase);
+      if (configuredBase) return `${configuredBase}${cleanPath}`;
+      if (/^https?:$/.test(window.location.protocol)) return `${window.location.origin}${cleanPath}`;
+      return `http://127.0.0.1:8787${cleanPath}`;
+    }
+
+    function getLocalProxyEndpoint() {
+      return getBackendEndpoint("/api/images/generate");
+    }
+
+    function getLocalModelTestEndpoint() {
+      return getBackendEndpoint("/api/models/test");
+    }
+
+    function setApiTestStatus(message, type = "") {
+      const status = document.getElementById("apiTestStatus");
+      if (!status) return;
+      status.textContent = message;
+      status.className = `api-test-status show ${type}`.trim();
+    }
+
+    async function testDirectModels(api) {
+      const endpoint = buildModelsEndpointUrl(api.endpoint);
+      const response = await fetch(endpoint, {
+        method: "GET",
+        headers: { Authorization: `Bearer ${api.apiKey}` }
+      });
+      const contentType = response.headers.get("content-type") || "";
+      const payload = contentType.includes("application/json") ? await response.json() : { raw: await response.text() };
+      if (!response.ok) {
+        const message = payload?.error?.message || payload?.message || payload?.raw || `HTTP ${response.status}`;
+        throw new Error(message);
+      }
+      return { endpoint, payload, viaProxy: false };
+    }
+
+    async function testProxyModels(api) {
+      const endpoint = getBackendEndpoint("/api/models/test", api);
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          base_url: api.endpoint,
+          api_key: api.apiKey
+        })
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const message = payload?.error?.message || payload?.message || `HTTP ${response.status}`;
+        throw new Error(message);
+      }
+      return { endpoint: payload.endpoint || endpoint, payload, viaProxy: true };
+    }
+
+    function summarizeModels(payload) {
+      const list = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.models) ? payload.models : [];
+      const ids = list
+        .map((item) => typeof item === "string" ? item : item?.id)
+        .filter(Boolean)
+        .slice(0, 6);
+      return ids.length ? ids.join("、") : "接口已响应，但未返回模型列表";
+    }
+
+    async function testApiConnection() {
+      const api = getApiConfig();
+      const button = document.getElementById("testApiButton");
+      const originalHtml = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = `<i data-lucide="loader-circle"></i>测试中...`;
+      if (window.lucide) lucide.createIcons();
+      setApiTestStatus("正在测试接口连接...");
+
+      try {
+        if (!api.endpoint) throw new Error("请先填写接口地址。");
+        setApiTestStatus("正在通过后端代理测试连接...");
+        const result = await testProxyModels(api);
+        const models = summarizeModels(result.payload);
+        setApiTestStatus(`连接正常：${result.endpoint}。可用模型：${models}。（后端代理）`, "ok");
+        showToast("接口连接正常");
+      } catch (error) {
+        setApiTestStatus(`连接失败：${error.message || error}`, "error");
+        showToast("接口测试失败");
+      } finally {
+        button.disabled = false;
+        button.innerHTML = originalHtml;
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    async function postGeneration(endpoint, api, hasReferenceImage, useProxy = false, pageKey = activePage, prompt = getPagePrompt(pageKey), referenceFile = selectedPhotoFile) {
+      const headers = {};
+      if (!useProxy) headers.Authorization = `Bearer ${api.apiKey}`;
+      if (!hasReferenceImage) headers["Content-Type"] = "application/json";
+      return fetch(endpoint, {
+        method: "POST",
+        headers,
+        body: hasReferenceImage
+          ? buildGenerationFormData(api, useProxy, pageKey, prompt, referenceFile)
+          : buildGenerationJsonBody(api, useProxy, pageKey, prompt)
+      });
+    }
+
+    async function fetchGenerationWithFallback(endpoint, api, hasReferenceImage, pageKey, prompt, referenceFile) {
+      const proxyEndpoint = getBackendEndpoint("/api/images/generate", api);
+      return {
+        endpoint: proxyEndpoint,
+        response: await postGeneration(proxyEndpoint, api, hasReferenceImage, true, pageKey, prompt, referenceFile),
+        usedFallback: false
+      };
+    }
+
+    async function generateImage() {
+      const targetPage = activePage;
+      updateAll();
+      const api = getApiConfig();
+      const targetPrompt = getPagePrompt(targetPage);
+      const referenceFile = await getGenerationReferenceFile(targetPage);
+      const hasReferenceImage = Boolean(referenceFile);
+      const endpoint = getBackendEndpoint("/api/images/generate", api);
+      const button = document.getElementById("buildImageRequestButton");
+      const originalHtml = button.innerHTML;
+      button.disabled = true;
+      button.innerHTML = `<i data-lucide="loader-circle"></i>生成中...`;
+      if (window.lucide) lucide.createIcons();
+      setGenerationStatus(referenceFile ? "正在带参考图生成，请稍等..." : "正在生成图片，请稍等...", false, targetPage);
+
+      try {
+        if (!endpoint) throw new Error("请先填写接口地址。");
+        const result = await fetchGenerationWithFallback(endpoint, api, hasReferenceImage, targetPage, targetPrompt, referenceFile);
+        const response = result.response;
+        const contentType = response.headers.get("content-type") || "";
+        const payload = contentType.includes("application/json") ? await response.json() : { raw: await response.text() };
+        if (!response.ok) {
+          const message = payload?.error?.message || payload?.message || payload?.raw || `请求失败：${response.status}`;
+          if (response.status === 502 || /502 Bad Gateway/i.test(message)) {
+            throw new Error(`上游图片接口返回 502。当前请求：${result.endpoint}，模型 ${api.model}，尺寸 ${api.size}。如果刚才使用过 1024x768，请刷新后重试；若仍失败，多半是上游服务临时不可用。`);
+          }
+          throw new Error(message);
+        }
+        const images = extractGeneratedImages(payload);
+        if (!images.length) {
+          throw new Error("接口已返回，但没有识别到图片字段。请检查返回是否包含 data[].url 或 data[].b64_json。");
+        }
+        renderGeneratedImages(images, targetPage);
+        setGenerationStatus(`已通过后端代理生成 ${images.length} 张图片。`, false, targetPage);
+        showToast("图片已生成");
+      } catch (error) {
+        setGenerationStatus(error.message || "生成失败", true, targetPage);
+        showToast("生成失败");
+      } finally {
+        button.disabled = false;
+        button.innerHTML = originalHtml;
+        if (window.lucide) lucide.createIcons();
+        updateRequestPreview();
+      }
+    }
+
+    const wardrobeCategoryOptions = ["上衣", "裤子", "裙子", "连衣裙", "鞋子", "帽子", "包袋", "配饰", "外套", "其他"];
+
+    function inferCategoryFromName(name, fallback = "自动识别") {
+      if (fallback && fallback !== "自动识别") return fallback;
+      const text = String(name || "").toLowerCase();
+      if (/coat|jacket|blazer|外套|西装|风衣|开衫|大衣/.test(text)) return "外套";
+      if (/dress|连衣裙|长裙|onepiece/.test(text)) return "连衣裙";
+      if (/skirt|半裙|短裙|裙/.test(text)) return "裙子";
+      if (/pants|jeans|trousers|裤|牛仔裤|阔腿/.test(text)) return "裤子";
+      if (/shoe|boot|sneaker|loafer|鞋|靴|乐福/.test(text)) return "鞋子";
+      if (/bag|tote|包|托特|斜挎/.test(text)) return "包袋";
+      if (/hat|cap|帽/.test(text)) return "帽子";
+      if (/necklace|earring|belt|scarf|ring|项链|耳|腰带|丝巾|戒指|配饰/.test(text)) return "配饰";
+      if (/shirt|tee|top|knit|sweater|blouse|衬衫|针织|毛衣|上衣|t恤/.test(text)) return "上衣";
+      return wardrobeCategoryOptions[wardrobeItems.length % wardrobeCategoryOptions.length];
+    }
+
+    function inferColorFromName(name, index) {
+      const text = String(name || "").toLowerCase();
+      const rules = [
+        [/black|黑|墨|曜石/, "黑色"],
+        [/white|白|cream|奶|米/, "奶白色"],
+        [/gray|grey|灰|银/, "雾灰色"],
+        [/blue|蓝|navy|藏青|牛仔/, "蓝色"],
+        [/red|红|burgundy|酒红/, "红色"],
+        [/pink|粉|玫瑰/, "粉色"],
+        [/green|绿|olive|墨绿/, "绿色"],
+        [/brown|咖|棕|焦糖/, "棕色"],
+        [/khaki|卡其|beige|杏/, "卡其色"]
+      ];
+      const match = rules.find(([pattern]) => pattern.test(text));
+      return match ? match[1] : ["黑色", "奶白色", "雾灰色", "蓝色", "卡其色", "酒红色", "墨绿色"][index % 7];
+    }
+
+    function inferMaterialFromName(name, category, index) {
+      const text = String(name || "").toLowerCase();
+      const rules = [
+        [/denim|牛仔/, "牛仔"],
+        [/knit|针织|毛衣/, "针织"],
+        [/silk|satin|缎|真丝/, "缎面"],
+        [/leather|皮/, "皮革"],
+        [/linen|亚麻/, "亚麻"],
+        [/wool|羊毛|呢/, "羊毛混纺"],
+        [/chiffon|雪纺/, "雪纺"],
+        [/canvas|帆布/, "帆布"]
+      ];
+      const match = rules.find(([pattern]) => pattern.test(text));
+      if (match) return match[1];
+      if (category === "鞋子" || category === "包袋") return ["皮革", "帆布", "尼龙"][index % 3];
+      if (category === "配饰") return ["金属", "珍珠", "丝质"][index % 3];
+      if (category === "外套") return ["西装料", "牛仔", "羊毛混纺"][index % 3];
+      return ["棉质", "针织", "西装料", "雪纺"][index % 4];
+    }
+
+    function inferSeason(category, material) {
+      if (/羊毛|毛衣|针织|皮革|西装料/.test(material) || category === "外套") return "秋冬";
+      if (/雪纺|亚麻|棉质|帆布/.test(material)) return "春夏";
+      return "四季通用";
+    }
+
+    function buildWardrobeItem(file, rawCategory, source) {
+      const index = wardrobeItems.length;
+      const category = inferCategoryFromName(file.name, rawCategory);
+      const material = inferMaterialFromName(file.name, category, index);
+      return {
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        file,
+        url: URL.createObjectURL(file),
+        category,
+        color: inferColorFromName(file.name, index),
+        season: inferSeason(category, material),
+        material,
+        source,
+        selected: true,
+        x: 18 + (index % 4) * 21,
+        y: 28 + (Math.floor(index / 4) % 3) * 25
+      };
+    }
+
+    function addWardrobeFiles(files, rawCategory, source = "上传") {
+      const imageFiles = files.filter((file) => file.type.startsWith("image/"));
+      imageFiles.forEach((file) => wardrobeItems.push(buildWardrobeItem(file, rawCategory, source)));
+      return imageFiles.length;
+    }
+
+    function getSelectedWardrobeItems() {
+      return wardrobeItems.filter((item) => item.selected);
+    }
+
+    function formatWardrobeItem(item) {
+      return `${item.category}：${item.file.name}（${item.color} / ${item.season} / ${item.material} / ${item.source}）`;
+    }
+
+    function getSelectedWardrobeSummary() {
+      const selected = getSelectedWardrobeItems();
+      if (!selected.length) return "未选择衣橱单品";
+      return selected.map((item, index) => `${index + 1}. ${formatWardrobeItem(item)}`).join("；");
+    }
+
+    function getWardrobeRecognitionSummary() {
+      const selected = getSelectedWardrobeItems();
+      if (!selected.length) return "尚未识别衣橱单品";
+      const categoryCounts = selected.reduce((acc, item) => {
+        acc[item.category] = (acc[item.category] || 0) + 1;
+        return acc;
+      }, {});
+      const counts = Object.entries(categoryCounts).map(([category, count]) => `${category}${count}件`).join("、");
+      const samples = selected.slice(0, 5).map((item) => `${item.category}/${item.color}/${item.season}/${item.material}`).join("；");
+      return `已识别 ${selected.length} 件：${counts}。样例：${samples}`;
+    }
+
+    function getFocusItemSummary(fallback) {
+      if (fallback && !fallback.includes("自动选择")) return fallback;
+      const first = getSelectedWardrobeItems()[0];
+      return first ? formatWardrobeItem(first) : "自动选择最需要解决搭配的已购单品";
+    }
+
+    function getInspirationSummary() {
+      if (!inspirationItems.length) return "暂未上传灵感图";
+      return inspirationItems.map((item, index) => `${index + 1}. ${item.file.name}（小红书/电商/杂志收藏图）`).join("；");
+    }
+
+    function refreshWardrobeFocusOptions() {
+      const select = document.getElementById("wardrobeFocusItem");
+      if (!select) return;
+      const current = select.value;
+      const options = [
+        "自动选择最需要解决搭配的已购单品",
+        ...wardrobeItems.map(formatWardrobeItem)
+      ];
+      select.innerHTML = options.map((option) => `<option ${option === current ? "selected" : ""}>${escapeHtml(option)}</option>`).join("");
+      if (!options.includes(current)) select.value = options[0];
+    }
+
+    function renderClosetStage() {
+      const stage = document.getElementById("closetStage");
+      if (!stage) return;
+      const selected = getSelectedWardrobeItems().slice(0, 10);
+      if (!selected.length) {
+        stage.innerHTML = `<div class="closet-empty">上传或导入衣物后，这里会出现可拖动的衣服贴纸。上衣、下装、鞋包和饰品可以直接拖到一起做组合预览。</div>`;
+        return;
+      }
+      stage.innerHTML = selected.map((item) => `
+        <button class="closet-sticker" type="button" data-sticker-id="${item.id}" style="left:${item.x}%; top:${item.y}%;" title="${escapeHtml(formatWardrobeItem(item))}">
+          <img src="${item.url}" alt="">
+          <span>${escapeHtml(item.category)} · ${escapeHtml(item.color)}</span>
+        </button>
+      `).join("");
+      stage.querySelectorAll("[data-sticker-id]").forEach((sticker) => {
+        sticker.addEventListener("pointerdown", startStickerDrag);
+      });
+    }
+
+    function startStickerDrag(event) {
+      const sticker = event.currentTarget;
+      const item = wardrobeItems.find((entry) => entry.id === sticker.dataset.stickerId);
+      const stage = document.getElementById("closetStage");
+      if (!item || !stage) return;
+      event.preventDefault();
+      sticker.setPointerCapture(event.pointerId);
+      const move = (moveEvent) => {
+        const rect = stage.getBoundingClientRect();
+        const x = ((moveEvent.clientX - rect.left) / rect.width) * 100;
+        const y = ((moveEvent.clientY - rect.top) / rect.height) * 100;
+        item.x = Math.min(92, Math.max(8, x));
+        item.y = Math.min(90, Math.max(12, y));
+        sticker.style.left = `${item.x}%`;
+        sticker.style.top = `${item.y}%`;
+      };
+      const stop = () => {
+        sticker.removeEventListener("pointermove", move);
+        sticker.removeEventListener("pointerup", stop);
+        sticker.removeEventListener("pointercancel", stop);
+      };
+      sticker.addEventListener("pointermove", move);
+      sticker.addEventListener("pointerup", stop);
+      sticker.addEventListener("pointercancel", stop);
+    }
+
+    function renderInspirationItems() {
+      const list = document.getElementById("inspirationList");
+      if (!list) return;
+      if (!inspirationItems.length) {
+        list.innerHTML = "";
+        return;
+      }
+      list.innerHTML = inspirationItems.map((item) => `
+        <div class="wardrobe-item">
+          <img src="${item.url}" alt="">
+          <div class="wardrobe-meta">
+            <strong>${escapeHtml(item.file.name)}</strong>
+            <span class="api-test-status show">灵感图已收藏：AI会拆解廓形、色彩、层次、鞋包与配饰，再从你的衣橱中找相似单品。</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderWardrobeItems() {
+      const list = document.getElementById("wardrobeList");
+      if (!list) return;
+      refreshWardrobeFocusOptions();
+      renderInspirationItems();
+      if (!wardrobeItems.length) {
+        list.innerHTML = `<div class="api-test-status show">还没有上传衣物。可批量上传衣服照片，也可以用订单图一键导入已购买单品。</div>`;
+        renderClosetStage();
+        updateAll();
+        return;
+      }
+      list.innerHTML = wardrobeItems.map((item) => `
+        <div class="wardrobe-item" data-wardrobe-id="${item.id}">
+          <img src="${item.url}" alt="">
+          <div class="wardrobe-meta">
+            <label>
+              <input type="checkbox" data-wardrobe-select="${item.id}" ${item.selected ? "checked" : ""}>
+              <strong>${escapeHtml(item.file.name)}</strong>
+            </label>
+            <select data-wardrobe-category="${item.id}">
+              ${wardrobeCategoryOptions.map((category) => `<option ${category === item.category ? "selected" : ""}>${category}</option>`).join("")}
+            </select>
+            <span>${escapeHtml(item.color)} · ${escapeHtml(item.season)} · ${escapeHtml(item.material)} · ${escapeHtml(item.source)}</span>
+          </div>
+        </div>
+      `).join("");
+      list.querySelectorAll("[data-wardrobe-select]").forEach((input) => {
+        input.addEventListener("change", () => {
+          const item = wardrobeItems.find((entry) => entry.id === input.dataset.wardrobeSelect);
+          if (item) item.selected = input.checked;
+          refreshWardrobeFocusOptions();
+          renderClosetStage();
+          updateAll();
+        });
+      });
+      list.querySelectorAll("[data-wardrobe-category]").forEach((select) => {
+        select.addEventListener("change", () => {
+          const item = wardrobeItems.find((entry) => entry.id === select.dataset.wardrobeCategory);
+          if (item) {
+            item.category = select.value;
+            item.season = inferSeason(item.category, item.material);
+          }
+          refreshWardrobeFocusOptions();
+          renderClosetStage();
+          updateAll();
+        });
+      });
+      renderClosetStage();
+      updateAll();
+    }
+
+    function loadImageForCanvas(src) {
+      return new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = reject;
+        image.src = src;
+      });
+    }
+
+    function drawCover(ctx, image, x, y, width, height) {
+      const scale = Math.max(width / image.width, height / image.height);
+      const drawWidth = image.width * scale;
+      const drawHeight = image.height * scale;
+      ctx.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
+    }
+
+    function canvasToFile(canvas, name) {
+      return new Promise((resolve) => {
+        canvas.toBlob((blob) => {
+          resolve(blob ? new File([blob], name, { type: "image/png" }) : null);
+        }, "image/png", 0.95);
+      });
+    }
+
+    async function buildWardrobeReferenceFile() {
+      const selected = getSelectedWardrobeItems();
+      if (!selected.length && !inspirationItems.length) return selectedPhotoFile;
+      const canvas = document.createElement("canvas");
+      canvas.width = 1536;
+      canvas.height = 1024;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#f8f5ef";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#232527";
+      ctx.font = "bold 32px Microsoft YaHei, Arial";
+      ctx.fillText("AI电子衣橱参考图", 42, 54);
+      ctx.font = "20px Microsoft YaHei, Arial";
+      ctx.fillStyle = "#6f7174";
+      ctx.fillText("左侧为用户本人参考，右侧为已选衣橱单品与灵感图。请严格保留本人身份与衣物特征。", 42, 88);
+
+      const userUrl = selectedPhotoFile ? URL.createObjectURL(selectedPhotoFile) : "";
+      if (userUrl) {
+        try {
+          const userImage = await loadImageForCanvas(userUrl);
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(42, 126, 430, 790);
+          drawCover(ctx, userImage, 54, 138, 406, 724);
+          ctx.fillStyle = "#232527";
+          ctx.font = "bold 22px Microsoft YaHei, Arial";
+          ctx.fillText("本人原型", 58, 898);
+        } finally {
+          URL.revokeObjectURL(userUrl);
+        }
+      } else {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(42, 126, 430, 790);
+        ctx.fillStyle = "#6f7174";
+        ctx.font = "22px Microsoft YaHei, Arial";
+        ctx.fillText("未上传本人照片", 160, 500);
+      }
+
+      const cols = 3;
+      const cellW = 300;
+      const cellH = inspirationItems.length ? 220 : 250;
+      const startX = 520;
+      const startY = 126;
+      const selectedLimit = inspirationItems.length ? 6 : 9;
+      for (let index = 0; index < selected.length && index < selectedLimit; index += 1) {
+        const item = selected[index];
+        const col = index % cols;
+        const row = Math.floor(index / cols);
+        const x = startX + col * (cellW + 26);
+        const y = startY + row * (cellH + 24);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(x, y, cellW, cellH);
+        try {
+          const image = await loadImageForCanvas(item.url);
+          drawCover(ctx, image, x + 10, y + 10, cellW - 20, cellH - 68);
+        } catch {
+          ctx.fillStyle = "#f1ede8";
+          ctx.fillRect(x + 10, y + 10, cellW - 20, cellH - 68);
+        }
+        ctx.fillStyle = "#232527";
+        ctx.font = "bold 18px Microsoft YaHei, Arial";
+        ctx.fillText(`${index + 1}. ${item.category} / ${item.color}`, x + 14, y + cellH - 38);
+        ctx.fillStyle = "#6f7174";
+        ctx.font = "16px Microsoft YaHei, Arial";
+        ctx.fillText(`${item.season} / ${item.material}`, x + 14, y + cellH - 16);
+      }
+
+      if (inspirationItems.length) {
+        ctx.fillStyle = "#232527";
+        ctx.font = "bold 22px Microsoft YaHei, Arial";
+        ctx.fillText("灵感图复刻参考", startX, 632);
+        for (let index = 0; index < inspirationItems.length && index < 3; index += 1) {
+          const item = inspirationItems[index];
+          const x = startX + index * (cellW + 26);
+          const y = 660;
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(x, y, cellW, 242);
+          try {
+            const image = await loadImageForCanvas(item.url);
+            drawCover(ctx, image, x + 10, y + 10, cellW - 20, 184);
+          } catch {
+            ctx.fillStyle = "#f1ede8";
+            ctx.fillRect(x + 10, y + 10, cellW - 20, 184);
+          }
+          ctx.fillStyle = "#232527";
+          ctx.font = "bold 18px Microsoft YaHei, Arial";
+          ctx.fillText(`灵感 ${index + 1}`, x + 14, y + 216);
+        }
+      }
+      return canvasToFile(canvas, "wardrobe-reference.png");
+    }
+
+    async function getGenerationReferenceFile(pageKey) {
+      if (pageKey === "wardrobe") return buildWardrobeReferenceFile();
+      return selectedPhotoFile;
+    }
+
+    function weatherCodeText(code) {
+      const map = {
+        0: "晴朗",
+        1: "大部晴朗",
+        2: "局部多云",
+        3: "阴天",
+        45: "有雾",
+        48: "雾凇",
+        51: "小毛毛雨",
+        53: "毛毛雨",
+        55: "较强毛毛雨",
+        61: "小雨",
+        63: "中雨",
+        65: "大雨",
+        71: "小雪",
+        73: "中雪",
+        75: "大雪",
+        80: "阵雨",
+        81: "中等阵雨",
+        82: "强阵雨",
+        95: "雷雨"
+      };
+      return map[code] || `天气代码 ${code}`;
+    }
+
+    async function fetchWeather() {
+      const cityInput = document.getElementById("weatherCity");
+      const tempInput = document.getElementById("weatherTemp");
+      const summaryInput = document.getElementById("weatherSummary");
+      const status = document.getElementById("weatherStatus");
+      const city = cityInput.value.trim();
+      if (!city) {
+        status.textContent = "请先填写城市。";
+        status.className = "api-test-status show error";
+        return;
+      }
+      status.textContent = "正在查询天气...";
+      status.className = "api-test-status show";
+      try {
+        const response = await fetch(getBackendEndpoint(`/api/weather?city=${encodeURIComponent(city)}`));
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          const message = payload?.error?.message || payload?.message || `HTTP ${response.status}`;
+          throw new Error(message);
+        }
+        const current = payload.current || {};
+        const text = payload.text || `${payload.place?.name || city}：${weatherCodeText(current.weather_code)}，气温 ${current.temperature_2m}°C。`;
+        tempInput.value = payload.temperature || `${current.temperature_2m}°C`;
+        summaryInput.value = text;
+        status.textContent = `天气已更新：${text}`;
+        status.className = "api-test-status show ok";
+        updateAll();
+      } catch (error) {
+        status.textContent = `天气查询失败：${error.message || error}`;
+        status.className = "api-test-status show error";
+      }
+    }
+
+    function buildShopUrl(platform, query) {
+      const q = encodeURIComponent(query);
+      const urls = {
+        "淘宝联盟": `https://s.taobao.com/search?q=${q}`,
+        "京东联盟": `https://search.jd.com/Search?keyword=${q}`,
+        "拼多多联盟": `https://mobile.yangkeduo.com/search_result.html?search_key=${q}`
+      };
+      return urls[platform] || `https://www.baidu.com/s?wd=${q}`;
+    }
+
+    function buildOutfitShopItems(tokens) {
+      const base = `${tokens["风格标签"]} ${tokens["季节"]} ${tokens["场景"]}`;
+      return [
+        {
+          name: "Hero Look 核心外套",
+          query: `${base} 结构感外套 显比例 高级感 ${tokens["预算"]}`,
+          reason: "承接主视觉造型，优先决定整体风格和轮廓。"
+        },
+        {
+          name: "Practical Look 上装",
+          query: `${base} 上衣 衬衫 针织 实穿 ${tokens["预算"]}`,
+          reason: "贴合具体场景，负责日常可穿和舒适度。"
+        },
+        {
+          name: "比例下装",
+          query: `${base} 高腰 半裙 直筒裤 修饰比例 ${tokens["预算"]}`,
+          reason: "拉开上下身比例，让三套 Look 更落地。"
+        },
+        {
+          name: "鞋包组合",
+          query: `${base} 鞋 包 通勤包 乐福鞋 单肩包 ${tokens["预算"]}`,
+          reason: "补齐造型完整度，控制预算内的实用性。"
+        },
+        {
+          name: "配饰点睛",
+          query: `${base} 耳饰 项链 腰带 丝巾 配饰 ${tokens["预算"]}`,
+          reason: "用小件强化风格标签，不增加太多预算压力。"
+        }
+      ];
+    }
+
+    function buildCosplayShopItems(tokens) {
+      const base = `${tokens["风格标签"]} ${tokens["季节"]} ${tokens["场景"]}`;
+      return [
+        {
+          name: "国风服装主体",
+          query: `${base} 汉服 COS服 国风 套装 ${tokens["预算"]}`,
+          reason: "决定命定角色和汉服形象的主体识别度。"
+        },
+        {
+          name: "假发与发包",
+          query: `${base} 古风 假发 发包 发片 ${tokens["发型长短"]}`,
+          reason: "配合发型长短，让角色完成度更稳定。"
+        },
+        {
+          name: "发冠簪花",
+          query: `${base} 发冠 簪花 流苏 发饰 国风 ${tokens["预算"]}`,
+          reason: "强化角色身份，也适合后续拍摄特写。"
+        },
+        {
+          name: "耳饰玉佩",
+          query: `${base} 古风 耳饰 玉佩 项链 配饰 ${tokens["预算"]}`,
+          reason: "增加贵气和层次，避免造型空。"
+        },
+        {
+          name: "道具与场景配件",
+          query: `${base} 团扇 长剑 油纸伞 拍照 道具 ${tokens["预算"]}`,
+          reason: "服务用户填写的场景，方便拍摄摆姿和构图。"
+        }
+      ];
+    }
+
+    function renderShopList(containerId, items, tokens) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const platforms = ["淘宝联盟", "京东联盟", "拼多多联盟"];
+      container.innerHTML = items.map((item) => `
+        <div class="product-row">
+          <div class="product-thumb" aria-hidden="true"></div>
+          <div class="product-info">
+            <strong>${escapeHtml(item.name)}</strong>
+            <span>${escapeHtml(item.reason)} 关键词：${escapeHtml(item.query)}</span>
+            <div class="shop-links">
+              ${platforms.map((platform) => `<a href="${buildShopUrl(platform, item.query)}" target="_blank" rel="noreferrer">${escapeHtml(platform)}</a>`).join("")}
+            </div>
+          </div>
+          <div class="price">${escapeHtml(tokens["预算"])}</div>
+        </div>
+      `).join("");
+    }
+
+    function renderShoppingGuides(tokens) {
+      renderShopList("outfitShopList", buildOutfitShopItems(tokens), tokens);
+      renderShopList("cosplayShopList", buildCosplayShopItems(tokens), tokens);
+    }
+
+    function renderWardrobePlaybook(tokens) {
+      const container = document.getElementById("wardrobePlaybook");
+      if (!container) return;
+      const selectedCount = getSelectedWardrobeItems().length;
+      const focus = tokens["重点单品"];
+      const inspirationText = inspirationItems.length ? `已收藏 ${inspirationItems.length} 张灵感图，可生成已有衣服复刻方案。` : "上传小红书、电商或杂志穿搭图后，可匹配衣橱相似单品。";
+      const cards = [
+        {
+          icon: "calendar-check",
+          title: "今日穿搭",
+          copy: `${tokens["城市"]} ${tokens["气温"]}，用 ${selectedCount || "已选"} 件衣橱单品判断厚薄、外套、防晒/防雨和鞋履材质。`
+        },
+        {
+          icon: "briefcase-business",
+          title: "通勤/出差",
+          copy: `从已有单品里组合利落、可重复穿、易打理的方案，减少新增购买，预算参考 ${tokens["预算"]}。`
+        },
+        {
+          icon: "heart",
+          title: "约会/聚餐",
+          copy: `围绕 ${tokens["风格标签"]} 做比例、色彩和配饰升级，同时保留 ${tokens["身材信息"]} 的修饰逻辑。`
+        },
+        {
+          icon: "luggage",
+          title: "旅行模板",
+          copy: `按 ${tokens["季节"]} 和 ${tokens["场景"]} 生成少量单品多套组合，兼顾拍照效果与行李复用率。`
+        },
+        {
+          icon: "repeat-2",
+          title: "一衣多穿",
+          copy: `重点解决 ${focus}，输出今日、通勤、约会、旅行、周末 5 套模板。`
+        },
+        {
+          icon: "scan-search",
+          title: "灵感复刻",
+          copy: inspirationText
+        }
+      ];
+      container.innerHTML = cards.map((card) => `
+        <div class="playbook-card">
+          <strong><i data-lucide="${card.icon}"></i>${escapeHtml(card.title)}</strong>
+          <span>${escapeHtml(card.copy)}</span>
+        </div>
+      `).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function updatePreview(tokens) {
+      document.getElementById("hairTitle").textContent = "AI发型美学方案";
+      document.getElementById("hairDesc").textContent = `${tokens["发型长短"]} · ${tokens["场景"]} · ${tokens["季节"]} · ${tokens["风格标签"]}`;
+      document.getElementById("hairBang").textContent = `围绕${tokens["发型长短"]}做刘海、颅顶和两侧修饰方案。`;
+      document.getElementById("hairLayer").textContent = `输出 Hero / Work / Date 三套可落地发型。`;
+      document.getElementById("hairColor").textContent = `结合用户原照自动提取肤色与气质，推荐 3 个发色。`;
+      document.getElementById("outfitTitle").textContent = "AI穿搭美学方案";
+      document.getElementById("outfitDesc").textContent = `${tokens["场景"]}，${tokens["季节"]}，${tokens["预算"]}，${tokens["风格标签"]}`;
+      document.getElementById("paletteDesc").textContent = `根据原照自动判断肤色，服务${tokens["场景"]}、${tokens["季节"]}与${tokens["气温"]}。`;
+      document.getElementById("outfitShop").textContent = `按${tokens["预算"]}拆解上装、下装、鞋包与配饰搜索词，接淘宝/京东/拼多多联盟。`;
+      document.getElementById("wardrobeTitle").textContent = "AI电子衣橱搭配方案";
+      document.getElementById("wardrobeDesc").textContent = `${tokens["衣橱目标"]} · ${tokens["身材信息"]} · ${tokens["场景"]}`;
+      document.getElementById("wardrobeSelectedSummary").textContent = tokens["衣橱单品"];
+      document.getElementById("wardrobeAiSummary").textContent = tokens["衣橱识别结果"];
+      document.getElementById("wardrobeBodySummary").textContent = `在 ${tokens["身材信息"]} 上展示真实穿搭效果，保留本人身份、身材比例与肤色。`;
+      document.getElementById("wardrobeWeatherSummary").textContent = `${tokens["城市"]} ${tokens["气温"]}，${tokens["天气"]}`;
+      document.getElementById("wardrobeCapsuleSummary").textContent = `围绕 ${tokens["重点单品"]} 生成今日、通勤、约会、旅行、周末模板。`;
+      document.getElementById("inspirationMatchSummary").textContent = tokens["灵感来源"];
+      document.getElementById("cosplayTitle").textContent = "AI国风形象企划方案";
+      document.getElementById("cosplayDesc").textContent = `${tokens["场景"]} · ${tokens["季节"]} · ${tokens["风格标签"]} · 3套角色造型`;
+      document.getElementById("cosplayRole").textContent = `根据原照气质匹配命定角色，并延展汉服与 Cosplay 方案。`;
+      document.getElementById("cosplayShop").textContent = `按${tokens["预算"]}拆解汉服、COS服、发饰、道具与鞋履搜索词，接淘宝/京东/拼多多联盟。`;
+      renderWardrobePlaybook(tokens);
+      renderShoppingGuides(tokens);
+    }
+
+    function updateAll() {
+      const tokens = getTokens();
+      templateAreas.forEach((area) => {
+        const key = area.dataset.template;
+        const result = document.querySelector(`[data-result="${key}"]`);
+        result.value = fillTemplate(area.value, tokens);
+        renderTokenStrip(key, tokens);
+      });
+      updatePreview(tokens);
+      updateRequestPreview();
+      saveTemplates();
+    }
+
+    function switchPage(key) {
+      if (!pages[key]) key = "hair";
+      activePage = key;
+      document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.dataset.page === key));
+      pageTabs.querySelectorAll("button").forEach((button) => button.classList.toggle("active", button.dataset.page === key));
+      activeStatus.innerHTML = `<i data-lucide="${pages[key].icon}"></i>${pages[key].label}`;
+      updateRequestPreview();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setPromptCollapsed(collapsed) {
+      promptCollapsed = collapsed;
+      localStorage.setItem("yandaiPromptCollapsed", String(collapsed));
+      workspace.classList.toggle("prompt-collapsed", collapsed);
+      document.querySelectorAll(".template-toggle").forEach((button) => {
+        button.setAttribute("aria-expanded", String(!collapsed));
+        button.title = collapsed ? "展开内置提示词" : "收起内置提示词";
+        button.setAttribute("aria-label", button.title);
+        button.innerHTML = `<i data-lucide="${collapsed ? "panel-left-open" : "panel-left-close"}"></i>`;
+      });
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setInputCollapsed(collapsed) {
+      inputCollapsed = collapsed;
+      localStorage.setItem("yandaiInputCollapsed", String(collapsed));
+      layout.classList.toggle("input-collapsed", collapsed);
+      const button = document.getElementById("inputToggleButton");
+      if (button) {
+        button.setAttribute("aria-expanded", String(!collapsed));
+        button.title = collapsed ? "展开左侧填写区" : "收起左侧填写区";
+        button.setAttribute("aria-label", button.title);
+        button.innerHTML = `<i data-lucide="${collapsed ? "panel-left-open" : "panel-left-close"}"></i>`;
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function copyText(text) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (error) {
+        const helper = document.createElement("textarea");
+        helper.value = text;
+        document.body.appendChild(helper);
+        helper.select();
+        document.execCommand("copy");
+        helper.remove();
+      }
+      showToast("已复制");
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 1500);
+    }
+
+    function exportJson() {
+      const payload = {
+        tokens: getTokens(),
+        imageApi: getApiConfig(),
+        imageRequest: buildImageRequest(),
+        templates: Object.fromEntries(templateAreas.map((area) => [area.dataset.template, area.value])),
+        prompts: Object.fromEntries(resultAreas.map((area) => [area.dataset.result, area.value]))
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "yandai-ai-prompts.json";
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast("已导出 JSON");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    document.getElementById("photoInput").addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      const dropzone = document.getElementById("dropzone");
+      const preview = document.getElementById("photoPreview");
+      const photoName = document.getElementById("photoName");
+      if (!file) return;
+      selectedPhotoFile = file;
+      photoName.textContent = file.name;
+      preview.src = URL.createObjectURL(file);
+      dropzone.classList.add("has-image");
+      updateAll();
+    });
+
+    document.getElementById("wardrobeInput").addEventListener("change", (event) => {
+      const files = [...event.target.files];
+      const category = document.getElementById("wardrobeUploadCategory").value;
+      const count = addWardrobeFiles(files, category, "批量上传");
+      event.target.value = "";
+      renderWardrobeItems();
+      showToast(count ? "衣物已加入衣橱" : "未识别到图片文件");
+    });
+
+    document.getElementById("orderImportInput").addEventListener("change", (event) => {
+      const files = [...event.target.files];
+      const count = addWardrobeFiles(files, "自动识别", "订单导入");
+      const orderText = document.getElementById("orderImportText");
+      const names = files.map((file) => file.name).join("、");
+      if (names) {
+        const prefix = orderText.value.includes("暂未导入订单") ? "" : `${orderText.value.trim()}\n`;
+        orderText.value = `${prefix}订单导入：${names}`;
+      }
+      event.target.value = "";
+      renderWardrobeItems();
+      showToast(count ? "订单单品已导入衣橱" : "请导入订单截图或商品图片");
+    });
+
+    document.getElementById("inspirationInput").addEventListener("change", (event) => {
+      const files = [...event.target.files].filter((file) => file.type.startsWith("image/"));
+      files.forEach((file) => {
+        inspirationItems.push({
+          id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          file,
+          url: URL.createObjectURL(file)
+        });
+      });
+      event.target.value = "";
+      renderInspirationItems();
+      updateAll();
+      showToast(files.length ? "灵感图已收藏" : "未识别到图片文件");
+    });
+
+    document.getElementById("selectAllWardrobeButton").addEventListener("click", () => {
+      wardrobeItems.forEach((item) => {
+        item.selected = true;
+      });
+      renderWardrobeItems();
+    });
+
+    document.getElementById("clearWardrobeButton").addEventListener("click", () => {
+      wardrobeItems.forEach((item) => URL.revokeObjectURL(item.url));
+      inspirationItems.forEach((item) => URL.revokeObjectURL(item.url));
+      wardrobeItems = [];
+      inspirationItems = [];
+      document.getElementById("orderImportText").value = "暂未导入订单；优先使用已上传衣橱照片。";
+      renderWardrobeItems();
+      showToast("衣橱已清空");
+    });
+
+    document.getElementById("fetchWeatherButton").addEventListener("click", () => {
+      fetchWeather();
+    });
+
+    pageTabs.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-page]");
+      if (!button) return;
+      switchPage(button.dataset.page);
+    });
+
+    styleChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        chip.classList.toggle("active");
+        updateAll();
+      });
+    });
+
+    tokenInputs.forEach((input) => input.addEventListener("input", updateAll));
+    tokenInputs.forEach((input) => input.addEventListener("change", updateAll));
+    apiInputs.forEach((input) => input.addEventListener("input", updateRequestPreview));
+    apiInputs.forEach((input) => input.addEventListener("change", updateRequestPreview));
+    templateAreas.forEach((area) => area.addEventListener("input", updateAll));
+
+    document.querySelectorAll(".copy-template").forEach((button) => {
+      button.addEventListener("click", () => {
+        const page = button.closest(".page").dataset.page;
+        copyText(document.querySelector(`[data-template="${page}"]`).value);
+      });
+    });
+
+    document.querySelectorAll(".copy-result").forEach((button) => {
+      button.addEventListener("click", () => {
+        const page = button.closest(".page").dataset.page;
+        copyText(document.querySelector(`[data-result="${page}"]`).value);
+      });
+    });
+
+    document.querySelectorAll(".template-toggle").forEach((button) => {
+      button.addEventListener("click", () => {
+        setPromptCollapsed(!promptCollapsed);
+      });
+    });
+
+    document.getElementById("inputToggleButton").addEventListener("click", () => {
+      setInputCollapsed(!inputCollapsed);
+    });
+
+    document.getElementById("copyActiveButton").addEventListener("click", () => {
+      copyText(document.querySelector(`[data-result="${activePage}"]`).value);
+    });
+
+    document.getElementById("copyRequestButton").addEventListener("click", () => {
+      copyText(document.getElementById("requestPreview").value);
+    });
+
+    document.getElementById("saveApiButton").addEventListener("click", () => {
+      saveApiConfig();
+      updateRequestPreview();
+    });
+
+    document.getElementById("testApiButton").addEventListener("click", () => {
+      testApiConnection();
+    });
+
+    document.getElementById("buildImageRequestButton").addEventListener("click", () => {
+      generateImage();
+    });
+
+    document.getElementById("exportButton").addEventListener("click", exportJson);
+
+    document.getElementById("resetTemplatesButton").addEventListener("click", () => {
+      localStorage.removeItem("stylePromptTemplates");
+      loadTemplates();
+      updateAll();
+      showToast("模板已重置");
+    });
+
+    loadSavedApiConfig();
+    loadTemplates();
+    renderWardrobeItems();
+    updateAll();
+    setInputCollapsed(inputCollapsed);
+    setPromptCollapsed(promptCollapsed);
+    switchPage(activePage);
+    if (window.lucide) lucide.createIcons();
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+.env.local
+node_modules/
+.playwright-cli/
+promo-video/assets/*.mp3
+promo-video/assets/*.wav
+promo-video/yandai-ai-douyin-xhs.mp4
+promo-video/yandai-ai-douyin-xhs-voice-bgm.mp4

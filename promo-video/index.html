@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #f6f0e6;
+      color: #221f1c;
+      font-family: sans-serif;
+      letter-spacing: 0;
+    }
+    #root {
+      position: relative;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #f6f0e6;
+    }
+    .scene {
+      position: absolute;
+      inset: 0;
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background:
+        linear-gradient(135deg, rgba(255, 250, 242, 0.98), rgba(246, 240, 230, 0.96) 58%, rgba(239, 229, 215, 0.98)),
+        #f6f0e6;
+    }
+    #scene2, #scene3, #scene4, #scene5 {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .paper {
+      position: absolute;
+      inset: 0;
+      opacity: 0.24;
+      background-image:
+        linear-gradient(90deg, rgba(34, 31, 28, 0.05) 1px, rgba(34, 31, 28, 0) 1px),
+        linear-gradient(0deg, rgba(34, 31, 28, 0.035) 1px, rgba(34, 31, 28, 0) 1px);
+      background-size: 54px 54px;
+      pointer-events: none;
+    }
+    .slab {
+      position: absolute;
+      width: 820px;
+      height: 300px;
+      border: 1px solid rgba(34, 31, 28, 0.08);
+      background: rgba(255, 250, 242, 0.42);
+      transform: rotate(-9deg);
+      pointer-events: none;
+    }
+    .slab.a { left: -230px; top: 190px; }
+    .slab.b { right: -260px; bottom: 180px; transform: rotate(8deg); }
+    .content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      padding: 88px 72px 76px;
+      gap: 34px;
+    }
+    .eyebrow {
+      width: fit-content;
+      max-width: 100%;
+      min-height: 42px;
+      padding: 8px 18px;
+      border: 1px solid rgba(34, 31, 28, 0.18);
+      border-radius: 999px;
+      color: #5b5148;
+      background: rgba(255, 250, 242, 0.8);
+      font-size: 22px;
+      line-height: 26px;
+    }
+    h1, h2 {
+      margin: 0;
+      color: #221f1c;
+      font-family: serif;
+      font-weight: 900;
+      letter-spacing: 0;
+    }
+    h1 {
+      max-width: 936px;
+      font-size: 98px;
+      line-height: 1.05;
+    }
+    h2 {
+      max-width: 936px;
+      font-size: 78px;
+      line-height: 1.08;
+    }
+    .lead {
+      max-width: 900px;
+      color: #4d453d;
+      font-size: 32px;
+      line-height: 1.48;
+      font-weight: 400;
+    }
+    .rose { color: #b74b62; }
+    .gold { color: #8a662b; }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .chip {
+      min-height: 48px;
+      padding: 10px 18px;
+      border: 1px solid rgba(183, 75, 98, 0.26);
+      border-radius: 999px;
+      color: #7d3344;
+      background: rgba(183, 75, 98, 0.09);
+      font-size: 22px;
+      line-height: 28px;
+      white-space: nowrap;
+    }
+    .screen {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(34, 31, 28, 0.16);
+      border-radius: 8px;
+      background: #fffaf2;
+      box-shadow: 0 28px 70px rgba(58, 46, 37, 0.2);
+    }
+    .screen::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 4;
+      height: 48px;
+      background: linear-gradient(180deg, rgba(255, 250, 242, 0.98), rgba(247, 238, 225, 0.96));
+      border-bottom: 1px solid rgba(34, 31, 28, 0.12);
+    }
+    .dots {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      z-index: 5;
+      display: flex;
+      gap: 8px;
+    }
+    .dots span {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #b08a45;
+      opacity: 0.85;
+    }
+    .shot {
+      width: 100%;
+      height: 100%;
+      background-repeat: no-repeat;
+      background-size: cover;
+    }
+    .desktop-shot {
+      background-image: url("assets/desktop-wardrobe.png");
+      background-position: 50% 0%;
+    }
+    .hair-shot { background-image: url("assets/hair-board.png"); }
+    .outfit-shot { background-image: url("assets/outfit-board.png"); }
+    .hanfu-shot { background-image: url("assets/hanfu-board.png"); }
+    .hero-title {
+      display: grid;
+      gap: 24px;
+    }
+    .hero-screen {
+      width: 920px;
+      height: 930px;
+      margin-top: 8px;
+      align-self: center;
+      transform: rotate(-1.2deg);
+    }
+    .hero-screen .shot { background-size: 108%; }
+    .proof-pill {
+      align-self: flex-end;
+      max-width: 570px;
+      padding: 22px 26px;
+      border: 1px solid rgba(34, 31, 28, 0.13);
+      border-radius: 8px;
+      color: #5b5148;
+      background: rgba(255, 250, 242, 0.86);
+      box-shadow: 0 18px 48px rgba(58, 46, 37, 0.13);
+      font-size: 24px;
+      line-height: 1.42;
+    }
+    .workflow-screen {
+      width: 936px;
+      height: 880px;
+      align-self: center;
+      transform: rotate(1deg);
+    }
+    .workflow-screen .shot {
+      background-size: 112%;
+      background-position: 50% 8%;
+    }
+    .steps {
+      display: grid;
+      gap: 16px;
+    }
+    .step {
+      display: grid;
+      grid-template-columns: 68px 1fr;
+      gap: 18px;
+      align-items: center;
+      min-height: 126px;
+      padding: 18px;
+      border: 1px solid rgba(34, 31, 28, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 250, 242, 0.78);
+      box-shadow: 0 14px 36px rgba(58, 46, 37, 0.08);
+    }
+    .step b {
+      display: grid;
+      width: 68px;
+      height: 68px;
+      place-items: center;
+      border-radius: 50%;
+      color: #fffaf2;
+      background: #221f1c;
+      font-size: 25px;
+      font-variant-numeric: tabular-nums;
+    }
+    .step strong {
+      display: block;
+      font-size: 30px;
+      line-height: 1.18;
+    }
+    .step span {
+      display: block;
+      margin-top: 8px;
+      color: #695f56;
+      font-size: 22px;
+      line-height: 1.36;
+    }
+    .board-layout {
+      gap: 28px;
+    }
+    .board-stack {
+      position: relative;
+      flex: 1;
+      min-height: 1080px;
+    }
+    .board-card {
+      position: absolute;
+      overflow: hidden;
+      width: 830px;
+      height: 554px;
+      border: 1px solid rgba(34, 31, 28, 0.14);
+      border-radius: 8px;
+      background: #fffaf2;
+      box-shadow: 0 28px 70px rgba(58, 46, 37, 0.17);
+    }
+    .board-card .shot {
+      background-size: cover;
+      background-position: center;
+    }
+    .board-card.one {
+      left: 18px;
+      top: 20px;
+      transform: rotate(-2.4deg);
+    }
+    .board-card.two {
+      right: 10px;
+      top: 374px;
+      transform: rotate(1.6deg);
+      z-index: 2;
+    }
+    .board-card.three {
+      left: 54px;
+      top: 736px;
+      transform: rotate(-1deg);
+      z-index: 3;
+    }
+    .board-label {
+      position: absolute;
+      left: 22px;
+      top: 22px;
+      padding: 11px 16px;
+      border-radius: 999px;
+      color: #fffaf2;
+      background: rgba(34, 31, 28, 0.84);
+      font-size: 23px;
+      line-height: 1.2;
+    }
+    .proof-screen {
+      width: 936px;
+      height: 626px;
+      align-self: center;
+      transform: rotate(-1.1deg);
+    }
+    .proof-screen .shot {
+      background-size: cover;
+      background-position: center;
+    }
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 4px;
+    }
+    .metric {
+      min-height: 158px;
+      padding: 20px;
+      border: 1px solid rgba(34, 31, 28, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 250, 242, 0.78);
+      box-shadow: 0 14px 34px rgba(58, 46, 37, 0.08);
+    }
+    .metric strong {
+      display: block;
+      color: #7d3344;
+      font-family: serif;
+      font-size: 42px;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    .metric span {
+      display: block;
+      margin-top: 14px;
+      color: #5b5148;
+      font-size: 22px;
+      line-height: 1.35;
+    }
+    .final-content {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      gap: 30px;
+      padding: 96px 66px;
+    }
+    .final-title {
+      max-width: 948px;
+      font-size: 88px;
+      line-height: 1.08;
+    }
+    .final-copy {
+      max-width: 900px;
+      color: #4d453d;
+      font-size: 31px;
+      line-height: 1.45;
+    }
+    .mini-boards {
+      position: relative;
+      width: 936px;
+      height: 820px;
+      margin-top: 12px;
+    }
+    .mini-board {
+      position: absolute;
+      overflow: hidden;
+      width: 660px;
+      height: 440px;
+      border: 1px solid rgba(34, 31, 28, 0.13);
+      border-radius: 8px;
+      background: #fffaf2 center / cover no-repeat;
+      box-shadow: 0 24px 62px rgba(58, 46, 37, 0.16);
+    }
+    .mini-board.a {
+      left: 0;
+      top: 0;
+      transform: rotate(-3deg);
+      background-image: url("assets/hair-board.png");
+    }
+    .mini-board.b {
+      right: 0;
+      top: 196px;
+      z-index: 2;
+      transform: rotate(2deg);
+      background-image: url("assets/outfit-board.png");
+    }
+    .mini-board.c {
+      left: 110px;
+      bottom: 0;
+      z-index: 3;
+      transform: rotate(-1deg);
+      background-image: url("assets/hanfu-board.png");
+    }
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      max-width: 900px;
+    }
+    .cta {
+      min-height: 56px;
+      padding: 13px 24px;
+      border-radius: 999px;
+      color: #fffaf2;
+      background: #221f1c;
+      font-size: 24px;
+      line-height: 30px;
+    }
+    .cta.alt {
+      color: #633446;
+      background: rgba(183, 75, 98, 0.11);
+      border: 1px solid rgba(183, 75, 98, 0.22);
+    }
+    .rule {
+      width: 100%;
+      height: 1px;
+      background: rgba(34, 31, 28, 0.18);
+      transform-origin: left center;
+    }
+  </style>
+</head>
+<body>
+  <div id="root" data-composition-id="main" data-width="1080" data-height="1920" data-start="0" data-duration="18">
+    <section id="scene1" class="scene">
+      <div class="paper" data-layout-ignore></div>
+      <div class="slab a" data-layout-ignore></div>
+      <div class="slab b" data-layout-ignore></div>
+      <div class="content">
+        <div class="hero-title">
+          <div class="eyebrow">抖音 / 小红书竖版推广片</div>
+          <h1>5秒看懂你的下一套造型</h1>
+          <div class="lead">颜搭AI 网页版，把照片、衣橱、场景和预算变成可执行的发型、穿搭与国风形象方案。</div>
+          <div class="row">
+            <div class="chip">发型</div>
+            <div class="chip">穿搭</div>
+            <div class="chip">国风COS</div>
+            <div class="chip">电子衣橱</div>
+          </div>
+        </div>
+        <div class="screen hero-screen">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <div class="shot desktop-shot"></div>
+        </div>
+        <div class="proof-pill">从“我适合什么风格”到“今天怎么穿”，一页生成能直接执行的方案板。</div>
+      </div>
+    </section>
+
+    <section id="scene2" class="scene">
+      <div class="paper" data-layout-ignore></div>
+      <div class="slab a" data-layout-ignore></div>
+      <div class="slab b" data-layout-ignore></div>
+      <div class="content">
+        <div class="eyebrow">网页工作流</div>
+        <h2>输入真实条件，AI直接出方案</h2>
+        <div class="lead">不用空想风格词。上传参考、填场景预算、选择偏好，系统把需求压成清晰结果。</div>
+        <div class="screen workflow-screen">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <div class="shot desktop-shot"></div>
+        </div>
+        <div class="steps">
+          <div class="step"><b>01</b><div><strong>上传参考照片</strong><span>识别气质、肤色、身材比例和当前风格。</span></div></div>
+          <div class="step"><b>02</b><div><strong>填写场景预算</strong><span>通勤、约会、旅拍、春夏秋冬都能约束结果。</span></div></div>
+          <div class="step"><b>03</b><div><strong>生成提示词与图像</strong><span>复制提示词、导出 JSON，直接衔接图片生成。</span></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scene3" class="scene">
+      <div class="paper" data-layout-ignore></div>
+      <div class="slab a" data-layout-ignore></div>
+      <div class="slab b" data-layout-ignore></div>
+      <div class="content board-layout">
+        <div class="eyebrow">横版美学方案板</div>
+        <h2>三类结果，直接拿去展示</h2>
+        <div class="lead">发型、穿搭、国风形象都用横版方案板呈现，适合网页预览、客户汇报和社媒分享。</div>
+        <div class="board-stack" data-layout-allow-overflow data-layout-allow-overlap data-layout-allow-occlusion>
+          <div class="board-card one"><div class="shot hair-shot"></div><div class="board-label">AI发型方案</div></div>
+          <div class="board-card two"><div class="shot outfit-shot"></div><div class="board-label">AI穿搭方案</div></div>
+          <div class="board-card three"><div class="shot hanfu-shot"></div><div class="board-label">AI国风方案</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scene4" class="scene">
+      <div class="paper" data-layout-ignore></div>
+      <div class="slab a" data-layout-ignore></div>
+      <div class="slab b" data-layout-ignore></div>
+      <div class="content">
+        <div class="eyebrow">不是灵感堆图</div>
+        <h2>它输出的是决策清单</h2>
+        <div class="lead">每张方案板把视觉风格、关键单品、适用场景和落地建议压在同一屏里。</div>
+        <div class="screen proof-screen">
+          <div class="dots"><span></span><span></span><span></span></div>
+          <div class="shot outfit-shot"></div>
+        </div>
+        <div class="metric-grid">
+          <div class="metric"><strong>3 Look</strong><span>主视觉、通勤、约会，快速比较。</span></div>
+          <div class="metric"><strong>Key Pieces</strong><span>单品、发色、配饰和材质明确拆解。</span></div>
+          <div class="metric"><strong>Style Notes</strong><span>适合场景与气质适配写清楚。</span></div>
+          <div class="metric"><strong>Shop Ready</strong><span>预算和搜索词可继续转化。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="scene5" class="scene">
+      <div class="paper" data-layout-ignore></div>
+      <div class="slab a" data-layout-ignore></div>
+      <div class="slab b" data-layout-ignore></div>
+      <div class="content final-content">
+        <div class="eyebrow">颜搭AI Web</div>
+        <h2 class="final-title">让用户看到自己的下一套造型</h2>
+        <div class="final-copy">网页版输入更完整，横版输出更好看。从灵感、衣橱到生成图片请求，把风格服务做成一条可交付流程。</div>
+        <div class="mini-boards">
+          <div class="mini-board a"></div>
+          <div class="mini-board b"></div>
+          <div class="mini-board c"></div>
+        </div>
+        <div class="cta-row">
+          <div class="cta">打开网页版</div>
+          <div class="cta alt">生成专属方案板</div>
+          <div class="cta alt">复制提示词 / 导出 JSON</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    window.__timelines = window.__timelines || {};
+    const tl = gsap.timeline({ paused: true });
+
+    function ambient() {
+      tl.to(".slab.a", { x: 26, y: -16, duration: 4, repeat: 4, yoyo: true, ease: "sine.inOut" }, 0);
+      tl.to(".slab.b", { x: -22, y: 18, duration: 4.5, repeat: 3, yoyo: true, ease: "sine.inOut" }, 0.2);
+    }
+
+    function enterScene1() {
+      tl.from("#scene1 .eyebrow", { y: 34, opacity: 0, duration: 0.44, ease: "power3.out" }, 0.18);
+      tl.from("#scene1 h1", { x: -62, opacity: 0, duration: 0.68, ease: "expo.out" }, 0.34);
+      tl.from("#scene1 .lead", { y: 38, opacity: 0, duration: 0.48, ease: "sine.out" }, 0.66);
+      tl.from("#scene1 .chip", { scale: 0.86, opacity: 0, duration: 0.3, stagger: 0.06, ease: "back.out(1.6)" }, 0.9);
+      tl.from("#scene1 .hero-screen", { y: 90, rotation: 1.8, opacity: 0, duration: 0.72, ease: "power4.out" }, 0.54);
+      tl.from("#scene1 .proof-pill", { x: 56, opacity: 0, duration: 0.42, ease: "circ.out" }, 1.22);
+    }
+
+    function enterScene2(t) {
+      tl.from("#scene2 .eyebrow", { x: -34, opacity: 0, duration: 0.38, ease: "power3.out" }, t);
+      tl.from("#scene2 h2", { y: 52, opacity: 0, duration: 0.58, ease: "expo.out" }, t + 0.13);
+      tl.from("#scene2 .lead", { y: 32, opacity: 0, duration: 0.44, ease: "sine.out" }, t + 0.42);
+      tl.from("#scene2 .workflow-screen", { x: 88, scale: 0.96, opacity: 0, duration: 0.68, ease: "power4.out" }, t + 0.3);
+      tl.from("#scene2 .step", { x: -48, opacity: 0, duration: 0.42, stagger: 0.12, ease: "back.out(1.25)" }, t + 0.82);
+    }
+
+    function enterScene3(t) {
+      tl.from("#scene3 .eyebrow", { y: -26, opacity: 0, duration: 0.36, ease: "power2.out" }, t);
+      tl.from("#scene3 h2", { x: -56, opacity: 0, duration: 0.58, ease: "expo.out" }, t + 0.13);
+      tl.from("#scene3 .lead", { x: 42, opacity: 0, duration: 0.48, ease: "sine.out" }, t + 0.38);
+      tl.from("#scene3 .board-card", { y: 120, scale: 0.92, rotation: 0, opacity: 0, duration: 0.66, stagger: 0.16, ease: "back.out(1.18)" }, t + 0.58);
+      tl.from("#scene3 .board-label", { scale: 0.82, opacity: 0, duration: 0.28, stagger: 0.13, ease: "circ.out" }, t + 1.1);
+    }
+
+    function enterScene4(t) {
+      tl.from("#scene4 .eyebrow", { x: -34, opacity: 0, duration: 0.38, ease: "power3.out" }, t);
+      tl.from("#scene4 h2", { y: 52, opacity: 0, duration: 0.58, ease: "expo.out" }, t + 0.14);
+      tl.from("#scene4 .lead", { y: 32, opacity: 0, duration: 0.44, ease: "sine.out" }, t + 0.42);
+      tl.from("#scene4 .proof-screen", { x: 94, rotation: 1.1, opacity: 0, duration: 0.66, ease: "power4.out" }, t + 0.56);
+      tl.from("#scene4 .metric", { scale: 0.9, opacity: 0, duration: 0.36, stagger: 0.08, ease: "back.out(1.35)" }, t + 1.02);
+    }
+
+    function enterScene5(t) {
+      tl.from("#scene5 .eyebrow", { y: 32, opacity: 0, duration: 0.4, ease: "power3.out" }, t);
+      tl.from("#scene5 .final-title", { scale: 0.95, opacity: 0, duration: 0.62, ease: "expo.out" }, t + 0.12);
+      tl.from("#scene5 .final-copy", { y: 36, opacity: 0, duration: 0.48, ease: "sine.out" }, t + 0.42);
+      tl.from("#scene5 .mini-board", { y: 86, rotation: 0, opacity: 0, duration: 0.52, stagger: 0.12, ease: "back.out(1.2)" }, t + 0.72);
+      tl.from("#scene5 .cta", { y: 26, scale: 0.92, opacity: 0, duration: 0.34, stagger: 0.08, ease: "circ.out" }, t + 1.16);
+    }
+
+    function zoomThrough(oldScene, newScene, t) {
+      tl.set(newScene, { visibility: "visible" }, t);
+      tl.to(oldScene, { scale: 2.2, opacity: 0, filter: "blur(6px)", duration: 0.42, ease: "power3.in" }, t);
+      tl.fromTo(newScene, { scale: 0.58, opacity: 0, filter: "blur(6px)" }, { scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.42, ease: "power3.out" }, t + 0.12);
+      tl.set(oldScene, { visibility: "hidden" }, t + 0.55);
+    }
+
+    function verticalPush(oldScene, newScene, t) {
+      tl.set(newScene, { visibility: "visible" }, t);
+      tl.to(oldScene, { y: -1920, duration: 0.5, ease: "power3.inOut" }, t);
+      tl.fromTo(newScene, { y: 1920, opacity: 1 }, { y: 0, duration: 0.5, ease: "power3.inOut" }, t);
+      tl.set(oldScene, { visibility: "hidden" }, t + 0.5);
+    }
+
+    function blurCross(oldScene, newScene, t) {
+      tl.set(newScene, { visibility: "visible" }, t);
+      tl.to(oldScene, { filter: "blur(10px)", scale: 1.03, opacity: 0, duration: 0.5, ease: "power2.inOut" }, t);
+      tl.fromTo(newScene, { filter: "blur(10px)", scale: 0.97, opacity: 0 }, { filter: "blur(0px)", scale: 1, opacity: 1, duration: 0.5, ease: "power2.inOut" }, t + 0.08);
+      tl.set(oldScene, { visibility: "hidden" }, t + 0.58);
+    }
+
+    function focusPull(oldScene, newScene, t) {
+      tl.set(newScene, { visibility: "visible" }, t);
+      tl.to(oldScene, { filter: "blur(15px)", duration: 0.5, ease: "power1.in" }, t);
+      tl.to(oldScene, { opacity: 0, duration: 0.3, ease: "power2.in" }, t + 0.24);
+      tl.fromTo(newScene, { opacity: 0, filter: "blur(12px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.42, ease: "power2.out" }, t + 0.28);
+      tl.set(oldScene, { visibility: "hidden" }, t + 0.58);
+    }
+
+    ambient();
+    enterScene1();
+    zoomThrough("#scene1", "#scene2", 3.08);
+    enterScene2(3.72);
+    verticalPush("#scene2", "#scene3", 6.62);
+    enterScene3(7.2);
+    blurCross("#scene3", "#scene4", 10.35);
+    enterScene4(10.98);
+    focusPull("#scene4", "#scene5", 13.78);
+    enterScene5(14.38);
+    tl.to("#scene5", { opacity: 0, duration: 0.45, ease: "power2.in" }, 17.5);
+    tl.set("#scene5", { visibility: "hidden" }, 17.95);
+
+    window.__timelines["main"] = tl;
+  </script>
+</body>
+</html>
