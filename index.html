@@ -319,6 +319,11 @@
       min-width: 0;
     }
 
+    /* hidden 属性必须优先于 .field 等的 display，否则会被覆盖而显示出来 */
+    [hidden] {
+      display: none !important;
+    }
+
     label,
     .field-label {
       color: #3a3c3f;
@@ -478,6 +483,14 @@
       display: grid;
       gap: 8px;
     }
+
+    .mirror-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .mirror-grid .dropzone { min-height: 150px; }
+    .mirror-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .mirror-thumb { position: relative; width: 68px; height: 68px; margin: 0; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); background: #f1ede8; }
+    .mirror-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .mirror-thumb-remove { position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; line-height: 1; border: 0; border-radius: 50%; background: rgba(0, 0, 0, 0.55); color: #fff; font-size: 13px; cursor: pointer; }
+    .mirror-thumb-remove:hover { background: var(--rose-deep, #c84f65); }
 
     .wardrobe-item {
       display: grid;
@@ -1229,7 +1242,7 @@
         <div class="brand-mark" aria-hidden="true"><i data-lucide="sparkles"></i></div>
         <div>
           <h1>颜搭AI</h1>
-          <span>发型 / 穿搭 / 电子衣橱 / 国风COS</span>
+          <span>发型 / 穿搭 / 换衣镜 / 国风COS</span>
         </div>
       </div>
       <div class="top-actions">
@@ -1261,46 +1274,22 @@
 
           <section class="api-box" aria-labelledby="image-api-title">
             <div class="api-head">
-              <strong id="image-api-title"><i data-lucide="image-plus"></i>图片生成接口</strong>
-              <span class="status-pill"><i data-lucide="key-round"></i>单接口</span>
+              <strong id="image-api-title"><i data-lucide="image-plus"></i>图片生成</strong>
+              <span class="status-pill" id="apiConfigStatus"><i data-lucide="lock"></i>后端配置</span>
             </div>
-            <div class="field">
-              <label for="imageEndpoint">上游接口地址</label>
-              <input id="imageEndpoint" data-api-field="endpoint" type="text" value="https://wisart.kuaileshifu.com">
-            </div>
-            <div class="field">
-              <label for="imageApiKey">API Key</label>
-              <input id="imageApiKey" data-api-field="apiKey" type="password" placeholder="可留空，后端读取环境变量">
-            </div>
-            <div class="field">
-              <label for="backendBase">后端服务地址</label>
-              <input id="backendBase" data-api-field="backendBase" type="text" placeholder="留空使用当前域名；APK填 https://api.example.com">
-            </div>
-            <div class="api-grid">
-              <div class="field">
-                <label for="imageModel">图片模型</label>
-                <select id="imageModel" data-api-field="model">
-                  <option>gpt-image-2</option>
-                </select>
-              </div>
-              <div class="field">
-                <label for="imageCount">生成数量</label>
-                <select id="imageCount" data-api-field="n">
-                  <option>1</option>
-                </select>
-              </div>
+            <div class="api-config-note" id="apiConfigNote">接口地址、模型与密钥已由后端 .env.local 配置，前端不展示。</div>
+            <div class="field" hidden>
+              <input id="imageEndpoint" data-api-field="endpoint" type="text" value="">
+              <input id="imageApiKey" data-api-field="apiKey" type="password">
+              <input id="backendBase" data-api-field="backendBase" type="text">
+              <select id="imageModel" data-api-field="model"><option>xiadeng-image-1</option></select>
+              <select id="imageCount" data-api-field="n"><option>1</option></select>
             </div>
             <div class="row-actions">
-              <button class="text-button" id="saveApiButton" type="button"><i data-lucide="save"></i>保存接口</button>
               <button class="text-button" id="testApiButton" type="button"><i data-lucide="wifi"></i>测试连接</button>
-              <button class="text-button" id="copyRequestButton" type="button"><i data-lucide="file-json"></i>复制请求</button>
               <button class="primary-button" id="buildImageRequestButton" type="button"><i data-lucide="image"></i>生成图片</button>
             </div>
             <div class="api-test-status" id="apiTestStatus"></div>
-            <div class="field">
-              <label for="requestPreview">当前请求预览</label>
-              <textarea class="request-preview" id="requestPreview" readonly></textarea>
-            </div>
           </section>
 
           <section class="api-box" aria-labelledby="common-title">
@@ -1373,7 +1362,7 @@
         <nav class="segmented" id="pageTabs" aria-label="页面切换">
           <button class="active" type="button" data-page="hair"><i data-lucide="scissors"></i>发型</button>
           <button type="button" data-page="outfit"><i data-lucide="shirt"></i>穿搭</button>
-          <button type="button" data-page="wardrobe"><i data-lucide="archive"></i>衣橱</button>
+          <button type="button" data-page="wardrobe"><i data-lucide="mirror-rectangular"></i>换衣镜</button>
           <button type="button" data-page="commerce"><i data-lucide="sparkles"></i>国风COS</button>
         </nav>
 
@@ -1498,9 +1487,9 @@
           <section class="page" id="page-wardrobe" data-page="wardrobe">
             <article class="module">
               <div class="module-header">
-                <div class="module-title"><i data-lucide="braces"></i><span>衣橱内置提示词</span></div>
+                <div class="module-title"><i data-lucide="braces"></i><span>换衣镜提示词</span></div>
                 <div class="row-actions">
-                  <button class="icon-button template-toggle" type="button" title="收起内置提示词" aria-label="收起内置提示词" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
+                  <button class="icon-button template-toggle" type="button" title="收起提示词" aria-label="收起提示词" aria-expanded="true"><i data-lucide="panel-left-close"></i></button>
                   <button class="icon-button copy-template" type="button" title="复制模板"><i data-lucide="clipboard"></i></button>
                   <button class="icon-button copy-result" type="button" title="复制最终提示词"><i data-lucide="copy"></i></button>
                 </div>
@@ -1513,108 +1502,61 @@
             </article>
             <aside class="preview-board">
               <div class="module-header">
-                <div class="module-title"><i data-lucide="shirt"></i><span>衣橱工作台</span></div>
+                <div class="module-title"><i data-lucide="mirror-rectangular"></i><span>换衣镜</span></div>
               </div>
               <div class="visual-stage">
-                <section class="api-box page-controls" aria-labelledby="wardrobe-title">
+                <section class="api-box page-controls" aria-labelledby="mirror-title">
                   <div class="api-head">
-                    <strong id="wardrobe-title"><i data-lucide="archive"></i>电子衣橱</strong>
-                    <span class="status-pill"><i data-lucide="scan-line"></i>AI识别</span>
+                    <strong id="mirror-title"><i data-lucide="mirror-rectangular"></i>换衣镜</strong>
+                    <span class="status-pill"><i data-lucide="upload"></i>直接上传</span>
                   </div>
-                  <div class="form-grid">
-                    <div class="field">
-                      <label for="wardrobeUploadCategory">上传品类</label>
-                      <select id="wardrobeUploadCategory">
-                        <option>自动识别</option>
-                        <option>上衣</option>
-                        <option>裤子</option>
-                        <option>裙子</option>
-                        <option>连衣裙</option>
-                        <option>鞋子</option>
-                        <option>帽子</option>
-                        <option>包袋</option>
-                        <option>配饰</option>
-                        <option>外套</option>
-                        <option>其他</option>
-                      </select>
-                    </div>
-                    <label class="text-button wardrobe-upload" for="wardrobeInput">
-                      <i data-lucide="images"></i>上传衣物
-                      <input id="wardrobeInput" type="file" accept="image/*" multiple>
+                  <div class="mirror-grid">
+                    <label class="dropzone mirror-person" id="mirrorPersonDrop" for="mirrorPersonInput">
+                      <img id="mirrorPersonPreview" alt="">
+                      <span class="upload-copy">
+                        <i data-lucide="user-round"></i>
+                        <strong>上传本人照片</strong>
+                        <span id="mirrorPersonName">1 张，正面全身或半身</span>
+                      </span>
+                      <input id="mirrorPersonInput" type="file" accept="image/*">
                     </label>
-                    <div class="field">
-                      <label for="wardrobeGoal">衣橱目标</label>
-                      <select id="wardrobeGoal" data-token="衣橱目标">
-                        <option>AI智能推荐今日穿搭</option>
-                        <option>一衣多穿模板</option>
-                        <option>用我已有衣服复刻灵感图</option>
-                        <option>通勤穿搭</option>
-                        <option>约会穿搭</option>
-                        <option>旅行穿搭</option>
-                        <option>出差穿搭</option>
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label for="bodyType">身材信息</label>
-                      <select id="bodyType" data-token="身材信息">
-                        <option>已上传本人照片，请基于真实体型判断</option>
-                        <option>梨形身材</option>
-                        <option>H型身材</option>
-                        <option>苹果型身材</option>
-                        <option>沙漏型身材</option>
-                        <option>倒三角身材</option>
-                        <option>小个子</option>
-                        <option>高个子</option>
-                      </select>
-                    </div>
-                    <div class="field span-2">
-                      <label for="wardrobeFocusItem">重点单品</label>
-                      <select id="wardrobeFocusItem" data-token="重点单品">
-                        <option>自动选择最需要解决搭配的已购单品</option>
-                      </select>
-                    </div>
+                    <label class="dropzone mirror-clothes" id="mirrorClothesDrop" for="mirrorClothesInput">
+                      <img id="mirrorClothesPreview" alt="">
+                      <span class="upload-copy">
+                        <i data-lucide="shirt"></i>
+                        <strong>上传衣服照片</strong>
+                        <span id="mirrorClothesName">可多张，平铺或挂拍均可</span>
+                      </span>
+                      <input id="mirrorClothesInput" type="file" accept="image/*" multiple>
+                    </label>
                   </div>
-                  <div class="field">
-                    <label for="orderImportText">订单导入信息</label>
-                    <textarea id="orderImportText" data-token="订单导入信息" placeholder="可粘贴淘宝/京东/拼多多订单、商品标题、尺码、颜色或购买场景。">暂未导入订单；优先使用已上传衣橱照片。</textarea>
-                  </div>
+                  <div class="mirror-thumbs" id="mirrorClothesThumbs"></div>
                   <div class="row-actions">
-                    <label class="text-button mini-drop" for="orderImportInput">
-                      <i data-lucide="package-plus"></i>一键导入订单
-                      <input id="orderImportInput" type="file" accept="image/*" multiple>
-                    </label>
-                    <label class="text-button mini-drop" for="inspirationInput">
-                      <i data-lucide="bookmark-plus"></i>收藏灵感图
-                      <input id="inspirationInput" type="file" accept="image/*" multiple>
-                    </label>
-                    <button class="text-button" id="selectAllWardrobeButton" type="button"><i data-lucide="list-checks"></i>全选</button>
-                    <button class="text-button" id="clearWardrobeButton" type="button"><i data-lucide="trash-2"></i>清空</button>
+                    <button class="text-button" id="mirrorClearButton" type="button"><i data-lucide="trash-2"></i>清空</button>
+                    <button class="primary-button" id="mirrorGenerateButton" type="button"><i data-lucide="sparkles"></i>生成上身效果图</button>
                   </div>
                   <div class="ai-tag-row">
-                    <span class="ai-tag"><i data-lucide="scissors"></i>自动抠图</span>
-                    <span class="ai-tag"><i data-lucide="tags"></i>品类/颜色识别</span>
-                    <span class="ai-tag"><i data-lucide="cloud-sun"></i>季节适配</span>
-                    <span class="ai-tag"><i data-lucide="shirt"></i>材质推断</span>
+                    <span class="ai-tag"><i data-lucide="scissors"></i>人物分割</span>
+                    <span class="ai-tag"><i data-lucide="layers"></i>服装贴合</span>
+                    <span class="ai-tag"><i data-lucide="sun"></i>光影融合</span>
+                    <span class="ai-tag"><i data-lucide="user-check"></i>保留身份</span>
                   </div>
-                  <div class="wardrobe-list" id="wardrobeList"></div>
-                  <div class="wardrobe-list" id="inspirationList"></div>
+                  <div class="api-test-status" id="mirrorStatus"></div>
                 </section>
                 <div class="mock-canvas" data-visual="wardrobe">
                   <div class="mock-card">
-                    <h2 id="wardrobeTitle">AI电子衣橱搭配方案</h2>
-                    <p id="wardrobeDesc">批量收纳已有衣物，生成真实上身、一衣多穿与灵感复刻方案。</p>
+                    <h2 id="wardrobeTitle">换衣镜 · 上身效果</h2>
+                    <p id="wardrobeDesc">上传本人照片和衣服照片，直接生成真实上身效果图。</p>
                   </div>
                 </div>
-                <div class="closet-stage" id="closetStage" aria-label="衣橱贴纸搭配台"></div>
                 <div class="preview-grid">
-                  <div class="preview-item"><b>电子衣橱</b><span id="wardrobeSelectedSummary">未选择衣物。</span></div>
-                  <div class="preview-item"><b>AI识别</b><span id="wardrobeAiSummary">自动抠图并识别品类、颜色、季节和材质。</span></div>
-                  <div class="preview-item"><b>身材上身</b><span id="wardrobeBodySummary">可基于本人照片或身材类型展示搭配效果。</span></div>
-                  <div class="preview-item"><b>天气适配</b><span id="wardrobeWeatherSummary">根据气温判断厚薄、层次和露肤度。</span></div>
-                  <div class="preview-item"><b>一衣多穿</b><span id="wardrobeCapsuleSummary">针对买了但不会搭配的单品生成多场景模板。</span></div>
-                  <div class="preview-item"><b>灵感复刻</b><span id="inspirationMatchSummary">上传小红书、电商或杂志穿搭图，用已有衣服匹配相似单品。</span></div>
+                  <div class="preview-item"><b>本人照片</b><span id="wardrobeSelectedSummary">未上传。</span></div>
+                  <div class="preview-item"><b>衣服照片</b><span id="wardrobeAiSummary">未上传。</span></div>
+                  <div class="preview-item"><b>身材上身</b><span id="wardrobeBodySummary">保留本人身份、身材比例与肤色。</span></div>
+                  <div class="preview-item"><b>天气适配</b><span id="wardrobeWeatherSummary">根据气温判断厚薄与层次。</span></div>
+                  <div class="preview-item"><b>场景</b><span id="wardrobeCapsuleSummary">根据场景调整搭配氛围。</span></div>
+                  <div class="preview-item"><b>输出</b><span id="inspirationMatchSummary">PNG / JPG，保留真实光影。</span></div>
                 </div>
-                <div class="wardrobe-playbook" id="wardrobePlaybook"></div>
               </div>
             </aside>
           </section>
@@ -1667,7 +1609,7 @@
   <script>
     const TEMPLATE_VERSION = "2026-06-27-yandai-ai-v10-wardrobe";
     const API_CONFIG_KEY = "yandaiImageApiConfig";
-    const FIXED_IMAGE_SIZE = "1536x1024";
+    const FIXED_IMAGE_SIZE = "2048*1080";
 
     const defaultTemplates = {
       hair: `请根据用户上传的正面形象照片，生成一张横向 4:3 的高完成度「AI发型美学方案 / AI Hair Style Inspiration Board」。
@@ -2294,6 +2236,7 @@ C. 搭配建议 / Styling Notes
 风格标签：{{风格标签}}
 必须保留：{{必须保留}}
 避免内容：{{避免内容}}
+换装指令：{{换装指令}}（如未启用换装模式则为空，忽略即可；若启用则必须作为最高优先硬约束执行）
 补充关键词：{{补充关键词}}。`,
       commerce: `请根据用户上传的正面形象照片，生成一张横向4:3高完成度「AI国风形象企划方案 / AI Cosplay & Hanfu Style Inspiration Board」。
 
@@ -2777,8 +2720,6 @@ Hanfu & Cosplay Shopping Guide
     let inputCollapsed = (localStorage.getItem("yandaiInputCollapsed") ?? "false") === "true";
     let promptCollapsed = (localStorage.getItem("yandaiPromptCollapsed") ?? "true") === "true";
     let selectedPhotoFile = null;
-    let wardrobeItems = [];
-    let inspirationItems = [];
 
     function loadSavedApiConfig() {
       try {
@@ -2805,7 +2746,6 @@ Hanfu & Cosplay Shopping Guide
     function loadTemplates() {
       let saved = {};
       try {
-        const stored = JSON.parse(localStorage.getItem("stylePromptTemplates") || "{}");
         saved = stored.version === TEMPLATE_VERSION ? stored.templates || {} : {};
       } catch (error) {
         saved = {};
@@ -2845,10 +2785,13 @@ Hanfu & Cosplay Shopping Guide
         .map((chip) => chip.dataset.value)
         .join("、") || "自然简约";
       data["照片文件名"] = document.getElementById("photoName").textContent;
-      data["衣橱单品"] = getSelectedWardrobeSummary();
-      data["衣橱识别结果"] = getWardrobeRecognitionSummary();
-      data["重点单品"] = getFocusItemSummary(data["重点单品"]);
-      data["灵感来源"] = getInspirationSummary();
+      data["本人照片"] = mirrorPersonFile ? mirrorPersonFile.name : "未上传本人照片";
+      data["衣服照片"] = mirrorClothesFiles.length
+        ? mirrorClothesFiles.map((file) => file.name).join("、")
+        : "未上传衣服照片";
+      data["换装指令"] = mirrorClothesFiles.length
+        ? "参考上传的衣服照片（" + mirrorClothesFiles.map((file) => file.name).join("、") + "）为人物更换服装"
+        : "";
       return data;
     }
 
@@ -2858,9 +2801,9 @@ Hanfu & Cosplay Shopping Guide
         data[input.dataset.apiField] = input.value.trim();
       });
       return {
-        endpoint: data.endpoint || "https://wisart.kuaileshifu.com",
+        endpoint: data.endpoint || "https://ai01.teleapi.top/draw-api",
         backendBase: data.backendBase || "",
-        model: data.model || "gpt-image-2",
+        model: data.model || "xiadeng-image-1",
         size: FIXED_IMAGE_SIZE,
         n: 1,
         format: "png",
@@ -2946,13 +2889,11 @@ Hanfu & Cosplay Shopping Guide
       const payload = {
         method: "POST",
         url: resolvedUrl,
-        upstream_base_url: api.endpoint,
         headers: {
           "Content-Type": hasReferenceImage ? "multipart/form-data" : "application/json",
           "Authorization": "由后端代理添加"
         },
         body: {
-          base_url: api.endpoint,
           model: api.model,
           prompt: getActivePrompt(),
           size: api.size,
@@ -3073,7 +3014,6 @@ Hanfu & Cosplay Shopping Guide
 
     function buildGenerationFormData(api, includeApiKey = false, pageKey = activePage, prompt = getPagePrompt(pageKey), referenceFile = selectedPhotoFile) {
       const formData = new FormData();
-      formData.append("base_url", api.endpoint);
       formData.append("model", api.model);
       formData.append("prompt", prompt);
       formData.append("size", api.size);
@@ -3087,14 +3027,13 @@ Hanfu & Cosplay Shopping Guide
 
     function buildGenerationJsonBody(api, includeApiKey = false, pageKey = activePage, prompt = getPagePrompt(pageKey)) {
       const body = {
-        base_url: api.endpoint,
         model: api.model,
         prompt,
         size: api.size,
         n: api.n,
         response_format: "b64_json",
         page_type: pageKey
-      };
+      }
       if (includeApiKey && api.apiKey) body.api_key = api.apiKey;
       return JSON.stringify(body);
     }
@@ -3143,7 +3082,6 @@ Hanfu & Cosplay Shopping Guide
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          base_url: api.endpoint,
           api_key: api.apiKey
         })
       });
@@ -3217,7 +3155,7 @@ Hanfu & Cosplay Shopping Guide
       updateAll();
       const api = getApiConfig();
       const targetPrompt = getPagePrompt(targetPage);
-      const referenceFile = await getGenerationReferenceFile(targetPage);
+      const referenceFile = targetPage === "wardrobe" ? mirrorPersonFile : selectedPhotoFile;
       const hasReferenceImage = Boolean(referenceFile);
       const endpoint = getBackendEndpoint("/api/images/generate", api);
       const button = document.getElementById("buildImageRequestButton");
@@ -3258,374 +3196,145 @@ Hanfu & Cosplay Shopping Guide
       }
     }
 
-    const wardrobeCategoryOptions = ["上衣", "裤子", "裙子", "连衣裙", "鞋子", "帽子", "包袋", "配饰", "外套", "其他"];
+    // ==== MIRROR-BLOCK-START ====
+    // ===== 换衣镜：状态与工具 =====
+    let mirrorPersonFile = null;
+    let mirrorClothesFiles = [];
+    let mirrorClothesUrls = [];
 
-    function inferCategoryFromName(name, fallback = "自动识别") {
-      if (fallback && fallback !== "自动识别") return fallback;
-      const text = String(name || "").toLowerCase();
-      if (/coat|jacket|blazer|外套|西装|风衣|开衫|大衣/.test(text)) return "外套";
-      if (/dress|连衣裙|长裙|onepiece/.test(text)) return "连衣裙";
-      if (/skirt|半裙|短裙|裙/.test(text)) return "裙子";
-      if (/pants|jeans|trousers|裤|牛仔裤|阔腿/.test(text)) return "裤子";
-      if (/shoe|boot|sneaker|loafer|鞋|靴|乐福/.test(text)) return "鞋子";
-      if (/bag|tote|包|托特|斜挎/.test(text)) return "包袋";
-      if (/hat|cap|帽/.test(text)) return "帽子";
-      if (/necklace|earring|belt|scarf|ring|项链|耳|腰带|丝巾|戒指|配饰/.test(text)) return "配饰";
-      if (/shirt|tee|top|knit|sweater|blouse|衬衫|针织|毛衣|上衣|t恤/.test(text)) return "上衣";
-      return wardrobeCategoryOptions[wardrobeItems.length % wardrobeCategoryOptions.length];
+    const MIRROR_MAX_MB = 10;
+    const MIRROR_MAX_CLOTHES = 8;
+    const MIRROR_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+    function isMirrorImageType(type) {
+      return MIRROR_TYPES.indexOf(String(type || "").toLowerCase()) !== -1;
     }
 
-    function inferColorFromName(name, index) {
-      const text = String(name || "").toLowerCase();
-      const rules = [
-        [/black|黑|墨|曜石/, "黑色"],
-        [/white|白|cream|奶|米/, "奶白色"],
-        [/gray|grey|灰|银/, "雾灰色"],
-        [/blue|蓝|navy|藏青|牛仔/, "蓝色"],
-        [/red|红|burgundy|酒红/, "红色"],
-        [/pink|粉|玫瑰/, "粉色"],
-        [/green|绿|olive|墨绿/, "绿色"],
-        [/brown|咖|棕|焦糖/, "棕色"],
-        [/khaki|卡其|beige|杏/, "卡其色"]
-      ];
-      const match = rules.find(([pattern]) => pattern.test(text));
-      return match ? match[1] : ["黑色", "奶白色", "雾灰色", "蓝色", "卡其色", "酒红色", "墨绿色"][index % 7];
+    function validateMirrorFile(file, kind) {
+      if (!file) return kind + "文件读取失败。";
+      if (!isMirrorImageType(file.type)) {
+        return kind + "「" + file.name + "」格式不支持，请上传 JPG / PNG / WEBP。";
+      }
+      if (file.size > MIRROR_MAX_MB * 1024 * 1024) {
+        return kind + "「" + file.name + "」超过 " + MIRROR_MAX_MB + "MB，请压缩后再上传。";
+      }
+      return "";
     }
 
-    function inferMaterialFromName(name, category, index) {
-      const text = String(name || "").toLowerCase();
-      const rules = [
-        [/denim|牛仔/, "牛仔"],
-        [/knit|针织|毛衣/, "针织"],
-        [/silk|satin|缎|真丝/, "缎面"],
-        [/leather|皮/, "皮革"],
-        [/linen|亚麻/, "亚麻"],
-        [/wool|羊毛|呢/, "羊毛混纺"],
-        [/chiffon|雪纺/, "雪纺"],
-        [/canvas|帆布/, "帆布"]
-      ];
-      const match = rules.find(([pattern]) => pattern.test(text));
-      if (match) return match[1];
-      if (category === "鞋子" || category === "包袋") return ["皮革", "帆布", "尼龙"][index % 3];
-      if (category === "配饰") return ["金属", "珍珠", "丝质"][index % 3];
-      if (category === "外套") return ["西装料", "牛仔", "羊毛混纺"][index % 3];
-      return ["棉质", "针织", "西装料", "雪纺"][index % 4];
+    function setMirrorStatus(message, type) {
+      const status = document.getElementById("mirrorStatus");
+      if (!status) return;
+      status.textContent = message || "";
+      status.className = ("api-test-status " + (message ? "show " : "") + (type || "")).trim();
     }
 
-    function inferSeason(category, material) {
-      if (/羊毛|毛衣|针织|皮革|西装料/.test(material) || category === "外套") return "秋冬";
-      if (/雪纺|亚麻|棉质|帆布/.test(material)) return "春夏";
-      return "四季通用";
+    function releaseMirrorClothesUrls() {
+      mirrorClothesUrls.forEach((url) => URL.revokeObjectURL(url));
+      mirrorClothesUrls = [];
     }
-
-    function buildWardrobeItem(file, rawCategory, source) {
-      const index = wardrobeItems.length;
-      const category = inferCategoryFromName(file.name, rawCategory);
-      const material = inferMaterialFromName(file.name, category, index);
-      return {
-        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-        file,
-        url: URL.createObjectURL(file),
-        category,
-        color: inferColorFromName(file.name, index),
-        season: inferSeason(category, material),
-        material,
-        source,
-        selected: true,
-        x: 18 + (index % 4) * 21,
-        y: 28 + (Math.floor(index / 4) % 3) * 25
-      };
-    }
-
-    function addWardrobeFiles(files, rawCategory, source = "上传") {
-      const imageFiles = files.filter((file) => file.type.startsWith("image/"));
-      imageFiles.forEach((file) => wardrobeItems.push(buildWardrobeItem(file, rawCategory, source)));
-      return imageFiles.length;
-    }
-
-    function getSelectedWardrobeItems() {
-      return wardrobeItems.filter((item) => item.selected);
-    }
-
-    function formatWardrobeItem(item) {
-      return `${item.category}：${item.file.name}（${item.color} / ${item.season} / ${item.material} / ${item.source}）`;
-    }
-
-    function getSelectedWardrobeSummary() {
-      const selected = getSelectedWardrobeItems();
-      if (!selected.length) return "未选择衣橱单品";
-      return selected.map((item, index) => `${index + 1}. ${formatWardrobeItem(item)}`).join("；");
-    }
-
-    function getWardrobeRecognitionSummary() {
-      const selected = getSelectedWardrobeItems();
-      if (!selected.length) return "尚未识别衣橱单品";
-      const categoryCounts = selected.reduce((acc, item) => {
-        acc[item.category] = (acc[item.category] || 0) + 1;
-        return acc;
-      }, {});
-      const counts = Object.entries(categoryCounts).map(([category, count]) => `${category}${count}件`).join("、");
-      const samples = selected.slice(0, 5).map((item) => `${item.category}/${item.color}/${item.season}/${item.material}`).join("；");
-      return `已识别 ${selected.length} 件：${counts}。样例：${samples}`;
-    }
-
-    function getFocusItemSummary(fallback) {
-      if (fallback && !fallback.includes("自动选择")) return fallback;
-      const first = getSelectedWardrobeItems()[0];
-      return first ? formatWardrobeItem(first) : "自动选择最需要解决搭配的已购单品";
-    }
-
-    function getInspirationSummary() {
-      if (!inspirationItems.length) return "暂未上传灵感图";
-      return inspirationItems.map((item, index) => `${index + 1}. ${item.file.name}（小红书/电商/杂志收藏图）`).join("；");
-    }
-
-    function refreshWardrobeFocusOptions() {
-      const select = document.getElementById("wardrobeFocusItem");
-      if (!select) return;
-      const current = select.value;
-      const options = [
-        "自动选择最需要解决搭配的已购单品",
-        ...wardrobeItems.map(formatWardrobeItem)
-      ];
-      select.innerHTML = options.map((option) => `<option ${option === current ? "selected" : ""}>${escapeHtml(option)}</option>`).join("");
-      if (!options.includes(current)) select.value = options[0];
-    }
-
-    function renderClosetStage() {
-      const stage = document.getElementById("closetStage");
-      if (!stage) return;
-      const selected = getSelectedWardrobeItems().slice(0, 10);
-      if (!selected.length) {
-        stage.innerHTML = `<div class="closet-empty">上传或导入衣物后，这里会出现可拖动的衣服贴纸。上衣、下装、鞋包和饰品可以直接拖到一起做组合预览。</div>`;
+    function renderMirrorClothesThumbs() {
+      const thumbs = document.getElementById("mirrorClothesThumbs");
+      const preview = document.getElementById("mirrorClothesPreview");
+      const name = document.getElementById("mirrorClothesName");
+      if (!thumbs) return;
+      releaseMirrorClothesUrls();
+      if (!mirrorClothesFiles.length) {
+        thumbs.innerHTML = "";
+        if (preview) {
+          preview.removeAttribute("src");
+          preview.style.display = "none";
+        }
+        if (name) name.textContent = "可多张，平铺或挂拍均可";
         return;
       }
-      stage.innerHTML = selected.map((item) => `
-        <button class="closet-sticker" type="button" data-sticker-id="${item.id}" style="left:${item.x}%; top:${item.y}%;" title="${escapeHtml(formatWardrobeItem(item))}">
-          <img src="${item.url}" alt="">
-          <span>${escapeHtml(item.category)} · ${escapeHtml(item.color)}</span>
-        </button>
-      `).join("");
-      stage.querySelectorAll("[data-sticker-id]").forEach((sticker) => {
-        sticker.addEventListener("pointerdown", startStickerDrag);
-      });
-    }
-
-    function startStickerDrag(event) {
-      const sticker = event.currentTarget;
-      const item = wardrobeItems.find((entry) => entry.id === sticker.dataset.stickerId);
-      const stage = document.getElementById("closetStage");
-      if (!item || !stage) return;
-      event.preventDefault();
-      sticker.setPointerCapture(event.pointerId);
-      const move = (moveEvent) => {
-        const rect = stage.getBoundingClientRect();
-        const x = ((moveEvent.clientX - rect.left) / rect.width) * 100;
-        const y = ((moveEvent.clientY - rect.top) / rect.height) * 100;
-        item.x = Math.min(92, Math.max(8, x));
-        item.y = Math.min(90, Math.max(12, y));
-        sticker.style.left = `${item.x}%`;
-        sticker.style.top = `${item.y}%`;
-      };
-      const stop = () => {
-        sticker.removeEventListener("pointermove", move);
-        sticker.removeEventListener("pointerup", stop);
-        sticker.removeEventListener("pointercancel", stop);
-      };
-      sticker.addEventListener("pointermove", move);
-      sticker.addEventListener("pointerup", stop);
-      sticker.addEventListener("pointercancel", stop);
-    }
-
-    function renderInspirationItems() {
-      const list = document.getElementById("inspirationList");
-      if (!list) return;
-      if (!inspirationItems.length) {
-        list.innerHTML = "";
-        return;
-      }
-      list.innerHTML = inspirationItems.map((item) => `
-        <div class="wardrobe-item">
-          <img src="${item.url}" alt="">
-          <div class="wardrobe-meta">
-            <strong>${escapeHtml(item.file.name)}</strong>
-            <span class="api-test-status show">灵感图已收藏：AI会拆解廓形、色彩、层次、鞋包与配饰，再从你的衣橱中找相似单品。</span>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function renderWardrobeItems() {
-      const list = document.getElementById("wardrobeList");
-      if (!list) return;
-      refreshWardrobeFocusOptions();
-      renderInspirationItems();
-      if (!wardrobeItems.length) {
-        list.innerHTML = `<div class="api-test-status show">还没有上传衣物。可批量上传衣服照片，也可以用订单图一键导入已购买单品。</div>`;
-        renderClosetStage();
-        updateAll();
-        return;
-      }
-      list.innerHTML = wardrobeItems.map((item) => `
-        <div class="wardrobe-item" data-wardrobe-id="${item.id}">
-          <img src="${item.url}" alt="">
-          <div class="wardrobe-meta">
-            <label>
-              <input type="checkbox" data-wardrobe-select="${item.id}" ${item.selected ? "checked" : ""}>
-              <strong>${escapeHtml(item.file.name)}</strong>
-            </label>
-            <select data-wardrobe-category="${item.id}">
-              ${wardrobeCategoryOptions.map((category) => `<option ${category === item.category ? "selected" : ""}>${category}</option>`).join("")}
-            </select>
-            <span>${escapeHtml(item.color)} · ${escapeHtml(item.season)} · ${escapeHtml(item.material)} · ${escapeHtml(item.source)}</span>
-          </div>
-        </div>
-      `).join("");
-      list.querySelectorAll("[data-wardrobe-select]").forEach((input) => {
-        input.addEventListener("change", () => {
-          const item = wardrobeItems.find((entry) => entry.id === input.dataset.wardrobeSelect);
-          if (item) item.selected = input.checked;
-          refreshWardrobeFocusOptions();
-          renderClosetStage();
-          updateAll();
+      thumbs.innerHTML = mirrorClothesFiles.map((file, index) => {
+        const url = URL.createObjectURL(file);
+        mirrorClothesUrls.push(url);
+        return '<figure class="mirror-thumb"><img src="' + url + '" alt="">'
+          + '<button type="button" class="mirror-thumb-remove" data-mirror-remove="' + index + '" title="移除">&times;</button></figure>';
+      }).join("");
+      thumbs.querySelectorAll("[data-mirror-remove]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const index = Number(button.dataset.mirrorRemove);
+          mirrorClothesFiles.splice(index, 1);
+          renderMirrorClothesThumbs();
+          updateMirrorSummary();
         });
       });
-      list.querySelectorAll("[data-wardrobe-category]").forEach((select) => {
-        select.addEventListener("change", () => {
-          const item = wardrobeItems.find((entry) => entry.id === select.dataset.wardrobeCategory);
-          if (item) {
-            item.category = select.value;
-            item.season = inferSeason(item.category, item.material);
-          }
-          refreshWardrobeFocusOptions();
-          renderClosetStage();
-          updateAll();
-        });
-      });
-      renderClosetStage();
-      updateAll();
+      if (name) name.textContent = "已选 " + mirrorClothesFiles.length + " 张";
+      if (preview) preview.style.display = "none";
     }
 
-    function loadImageForCanvas(src) {
-      return new Promise((resolve, reject) => {
-        const image = new Image();
-        image.onload = () => resolve(image);
-        image.onerror = reject;
-        image.src = src;
-      });
-    }
-
-    function drawCover(ctx, image, x, y, width, height) {
-      const scale = Math.max(width / image.width, height / image.height);
-      const drawWidth = image.width * scale;
-      const drawHeight = image.height * scale;
-      ctx.drawImage(image, x + (width - drawWidth) / 2, y + (height - drawHeight) / 2, drawWidth, drawHeight);
-    }
-
-    function canvasToFile(canvas, name) {
-      return new Promise((resolve) => {
-        canvas.toBlob((blob) => {
-          resolve(blob ? new File([blob], name, { type: "image/png" }) : null);
-        }, "image/png", 0.95);
-      });
-    }
-
-    async function buildWardrobeReferenceFile() {
-      const selected = getSelectedWardrobeItems();
-      if (!selected.length && !inspirationItems.length) return selectedPhotoFile;
-      const canvas = document.createElement("canvas");
-      canvas.width = 1536;
-      canvas.height = 1024;
-      const ctx = canvas.getContext("2d");
-      ctx.fillStyle = "#f8f5ef";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.fillStyle = "#232527";
-      ctx.font = "bold 32px Microsoft YaHei, Arial";
-      ctx.fillText("AI电子衣橱参考图", 42, 54);
-      ctx.font = "20px Microsoft YaHei, Arial";
-      ctx.fillStyle = "#6f7174";
-      ctx.fillText("左侧为用户本人参考，右侧为已选衣橱单品与灵感图。请严格保留本人身份与衣物特征。", 42, 88);
-
-      const userUrl = selectedPhotoFile ? URL.createObjectURL(selectedPhotoFile) : "";
-      if (userUrl) {
-        try {
-          const userImage = await loadImageForCanvas(userUrl);
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(42, 126, 430, 790);
-          drawCover(ctx, userImage, 54, 138, 406, 724);
-          ctx.fillStyle = "#232527";
-          ctx.font = "bold 22px Microsoft YaHei, Arial";
-          ctx.fillText("本人原型", 58, 898);
-        } finally {
-          URL.revokeObjectURL(userUrl);
-        }
-      } else {
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(42, 126, 430, 790);
-        ctx.fillStyle = "#6f7174";
-        ctx.font = "22px Microsoft YaHei, Arial";
-        ctx.fillText("未上传本人照片", 160, 500);
+    function updateMirrorSummary() {
+      const personSummary = document.getElementById("wardrobeSelectedSummary");
+      const clothesSummary = document.getElementById("wardrobeAiSummary");
+      if (personSummary) {
+        personSummary.textContent = mirrorPersonFile ? mirrorPersonFile.name : "未上传。";
       }
-
-      const cols = 3;
-      const cellW = 300;
-      const cellH = inspirationItems.length ? 220 : 250;
-      const startX = 520;
-      const startY = 126;
-      const selectedLimit = inspirationItems.length ? 6 : 9;
-      for (let index = 0; index < selected.length && index < selectedLimit; index += 1) {
-        const item = selected[index];
-        const col = index % cols;
-        const row = Math.floor(index / cols);
-        const x = startX + col * (cellW + 26);
-        const y = startY + row * (cellH + 24);
-        ctx.fillStyle = "#ffffff";
-        ctx.fillRect(x, y, cellW, cellH);
-        try {
-          const image = await loadImageForCanvas(item.url);
-          drawCover(ctx, image, x + 10, y + 10, cellW - 20, cellH - 68);
-        } catch {
-          ctx.fillStyle = "#f1ede8";
-          ctx.fillRect(x + 10, y + 10, cellW - 20, cellH - 68);
-        }
-        ctx.fillStyle = "#232527";
-        ctx.font = "bold 18px Microsoft YaHei, Arial";
-        ctx.fillText(`${index + 1}. ${item.category} / ${item.color}`, x + 14, y + cellH - 38);
-        ctx.fillStyle = "#6f7174";
-        ctx.font = "16px Microsoft YaHei, Arial";
-        ctx.fillText(`${item.season} / ${item.material}`, x + 14, y + cellH - 16);
+      if (clothesSummary) {
+        clothesSummary.textContent = mirrorClothesFiles.length
+          ? mirrorClothesFiles.map((file) => file.name).join("、")
+          : "未上传。";
       }
-
-      if (inspirationItems.length) {
-        ctx.fillStyle = "#232527";
-        ctx.font = "bold 22px Microsoft YaHei, Arial";
-        ctx.fillText("灵感图复刻参考", startX, 632);
-        for (let index = 0; index < inspirationItems.length && index < 3; index += 1) {
-          const item = inspirationItems[index];
-          const x = startX + index * (cellW + 26);
-          const y = 660;
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(x, y, cellW, 242);
-          try {
-            const image = await loadImageForCanvas(item.url);
-            drawCover(ctx, image, x + 10, y + 10, cellW - 20, 184);
-          } catch {
-            ctx.fillStyle = "#f1ede8";
-            ctx.fillRect(x + 10, y + 10, cellW - 20, 184);
-          }
-          ctx.fillStyle = "#232527";
-          ctx.font = "bold 18px Microsoft YaHei, Arial";
-          ctx.fillText(`灵感 ${index + 1}`, x + 14, y + 216);
-        }
-      }
-      return canvasToFile(canvas, "wardrobe-reference.png");
     }
 
-    async function getGenerationReferenceFile(pageKey) {
-      if (pageKey === "wardrobe") return buildWardrobeReferenceFile();
-      return selectedPhotoFile;
-    }
+    async function runMirrorDress() {
+      if (!mirrorPersonFile) {
+        setMirrorStatus("请先上传本人照片。", "error");
+        showToast("请上传本人照片");
+        return;
+      }
+      if (!mirrorClothesFiles.length) {
+        setMirrorStatus("请至少上传一张衣服照片。", "error");
+        showToast("请上传衣服照片");
+        return;
+      }
+      const button = document.getElementById("mirrorGenerateButton");
+      const originalHtml = button ? button.innerHTML : "";
+      if (button) {
+        button.disabled = true;
+        button.innerHTML = '<i data-lucide="loader-circle"></i>生成中...';
+      }
+      if (window.lucide) lucide.createIcons();
+      setMirrorStatus("换装生成中，请稍等...");
+      renderGeneratedImages([]);
+      setGenerationStatus("正在生成上身效果...", false, "wardrobe");
 
+      try {
+        const formData = new FormData();
+        formData.append("person", mirrorPersonFile, mirrorPersonFile.name || "person.png");
+        mirrorClothesFiles.forEach((file) => formData.append("clothes", file, file.name || "cloth.png"));
+        formData.append("prompt", getPagePrompt("wardrobe"));
+
+        const endpoint = getBackendEndpoint("/api/wardrobe/dress", getApiConfig());
+        const response = await fetch(endpoint, { method: "POST", body: formData });
+        if (response.status === 404) {
+          throw new Error("后端未启用增强换装接口（/api/wardrobe/dress），请更新 server.mjs 后重启服务。");
+        }
+        const contentType = response.headers.get("content-type") || "";
+        const payload = contentType.includes("application/json")
+          ? await response.json()
+          : { raw: await response.text() };
+        if (!response.ok) {
+          const message = payload?.error?.message || payload?.message || payload?.raw || ("请求失败：" + response.status);
+          throw new Error(message);
+        }
+        const images = extractGeneratedImages(payload);
+        if (!images.length) throw new Error("接口已返回，但没有识别到图片字段。");
+        renderGeneratedImages(images, "wardrobe");
+        setMirrorStatus("已生成 " + images.length + " 张上身效果图。", "ok");
+        showToast("上身效果图已生成");
+      } catch (error) {
+        setMirrorStatus(error.message || "生成失败", "error");
+        showToast("生成失败");
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.innerHTML = originalHtml;
+        }
+        if (window.lucide) lucide.createIcons();
+      }
+    }
     function weatherCodeText(code) {
       const map = {
         0: "晴朗",
@@ -3780,52 +3489,6 @@ Hanfu & Cosplay Shopping Guide
       renderShopList("cosplayShopList", buildCosplayShopItems(tokens), tokens);
     }
 
-    function renderWardrobePlaybook(tokens) {
-      const container = document.getElementById("wardrobePlaybook");
-      if (!container) return;
-      const selectedCount = getSelectedWardrobeItems().length;
-      const focus = tokens["重点单品"];
-      const inspirationText = inspirationItems.length ? `已收藏 ${inspirationItems.length} 张灵感图，可生成已有衣服复刻方案。` : "上传小红书、电商或杂志穿搭图后，可匹配衣橱相似单品。";
-      const cards = [
-        {
-          icon: "calendar-check",
-          title: "今日穿搭",
-          copy: `${tokens["城市"]} ${tokens["气温"]}，用 ${selectedCount || "已选"} 件衣橱单品判断厚薄、外套、防晒/防雨和鞋履材质。`
-        },
-        {
-          icon: "briefcase-business",
-          title: "通勤/出差",
-          copy: `从已有单品里组合利落、可重复穿、易打理的方案，减少新增购买，预算参考 ${tokens["预算"]}。`
-        },
-        {
-          icon: "heart",
-          title: "约会/聚餐",
-          copy: `围绕 ${tokens["风格标签"]} 做比例、色彩和配饰升级，同时保留 ${tokens["身材信息"]} 的修饰逻辑。`
-        },
-        {
-          icon: "luggage",
-          title: "旅行模板",
-          copy: `按 ${tokens["季节"]} 和 ${tokens["场景"]} 生成少量单品多套组合，兼顾拍照效果与行李复用率。`
-        },
-        {
-          icon: "repeat-2",
-          title: "一衣多穿",
-          copy: `重点解决 ${focus}，输出今日、通勤、约会、旅行、周末 5 套模板。`
-        },
-        {
-          icon: "scan-search",
-          title: "灵感复刻",
-          copy: inspirationText
-        }
-      ];
-      container.innerHTML = cards.map((card) => `
-        <div class="playbook-card">
-          <strong><i data-lucide="${card.icon}"></i>${escapeHtml(card.title)}</strong>
-          <span>${escapeHtml(card.copy)}</span>
-        </div>
-      `).join("");
-      if (window.lucide) lucide.createIcons();
-    }
 
     function updatePreview(tokens) {
       document.getElementById("hairTitle").textContent = "AI发型美学方案";
@@ -3837,19 +3500,12 @@ Hanfu & Cosplay Shopping Guide
       document.getElementById("outfitDesc").textContent = `${tokens["场景"]}，${tokens["季节"]}，${tokens["预算"]}，${tokens["风格标签"]}`;
       document.getElementById("paletteDesc").textContent = `根据原照自动判断肤色，服务${tokens["场景"]}、${tokens["季节"]}与${tokens["气温"]}。`;
       document.getElementById("outfitShop").textContent = `按${tokens["预算"]}拆解上装、下装、鞋包与配饰搜索词，接淘宝/京东/拼多多联盟。`;
-      document.getElementById("wardrobeTitle").textContent = "AI电子衣橱搭配方案";
-      document.getElementById("wardrobeDesc").textContent = `${tokens["衣橱目标"]} · ${tokens["身材信息"]} · ${tokens["场景"]}`;
-      document.getElementById("wardrobeSelectedSummary").textContent = tokens["衣橱单品"];
-      document.getElementById("wardrobeAiSummary").textContent = tokens["衣橱识别结果"];
-      document.getElementById("wardrobeBodySummary").textContent = `在 ${tokens["身材信息"]} 上展示真实穿搭效果，保留本人身份、身材比例与肤色。`;
-      document.getElementById("wardrobeWeatherSummary").textContent = `${tokens["城市"]} ${tokens["气温"]}，${tokens["天气"]}`;
-      document.getElementById("wardrobeCapsuleSummary").textContent = `围绕 ${tokens["重点单品"]} 生成今日、通勤、约会、旅行、周末模板。`;
-      document.getElementById("inspirationMatchSummary").textContent = tokens["灵感来源"];
+      document.getElementById("wardrobeTitle").textContent = "换衣镜 · 上身效果";
+      document.getElementById("wardrobeDesc").textContent = "上传本人照片和衣服照片，直接生成真实上身效果图。";
       document.getElementById("cosplayTitle").textContent = "AI国风形象企划方案";
       document.getElementById("cosplayDesc").textContent = `${tokens["场景"]} · ${tokens["季节"]} · ${tokens["风格标签"]} · 3套角色造型`;
       document.getElementById("cosplayRole").textContent = `根据原照气质匹配命定角色，并延展汉服与 Cosplay 方案。`;
       document.getElementById("cosplayShop").textContent = `按${tokens["预算"]}拆解汉服、COS服、发饰、道具与鞋履搜索词，接淘宝/京东/拼多多联盟。`;
-      renderWardrobePlaybook(tokens);
       renderShoppingGuides(tokens);
     }
 
@@ -3963,141 +3619,150 @@ Hanfu & Cosplay Shopping Guide
       updateAll();
     });
 
-    document.getElementById("wardrobeInput").addEventListener("change", (event) => {
-      const files = [...event.target.files];
-      const category = document.getElementById("wardrobeUploadCategory").value;
-      const count = addWardrobeFiles(files, category, "批量上传");
-      event.target.value = "";
-      renderWardrobeItems();
-      showToast(count ? "衣物已加入衣橱" : "未识别到图片文件");
-    });
+    // ===== 换衣镜：事件绑定 =====
+    const mirrorPersonInput = document.getElementById("mirrorPersonInput");
+    const mirrorClothesInput = document.getElementById("mirrorClothesInput");
+    const mirrorClearButton = document.getElementById("mirrorClearButton");
+    const mirrorGenerateButton = document.getElementById("mirrorGenerateButton");
+    const mirrorPersonPreview = document.getElementById("mirrorPersonPreview");
+    const mirrorPersonDrop = document.getElementById("mirrorPersonDrop");
+    const mirrorPersonName = document.getElementById("mirrorPersonName");
 
-    document.getElementById("orderImportInput").addEventListener("change", (event) => {
-      const files = [...event.target.files];
-      const count = addWardrobeFiles(files, "自动识别", "订单导入");
-      const orderText = document.getElementById("orderImportText");
-      const names = files.map((file) => file.name).join("、");
-      if (names) {
-        const prefix = orderText.value.includes("暂未导入订单") ? "" : `${orderText.value.trim()}\n`;
-        orderText.value = `${prefix}订单导入：${names}`;
-      }
-      event.target.value = "";
-      renderWardrobeItems();
-      showToast(count ? "订单单品已导入衣橱" : "请导入订单截图或商品图片");
-    });
+    if (mirrorPersonInput) {
+      mirrorPersonInput.addEventListener("change", (event) => {
+        const file = event.target.files && event.target.files[0];
+        event.target.value = "";
+        if (!file) return;
+        const error = validateMirrorFile(file, "本人照片");
+        if (error) {
+          setMirrorStatus(error, "error");
+          showToast("本人照片不符合要求");
+          return;
+        }
+        if (mirrorPersonPreview && mirrorPersonDrop) {
+          if (mirrorPersonPreview.dataset.url) URL.revokeObjectURL(mirrorPersonPreview.dataset.url);
+          const url = URL.createObjectURL(file);
+          mirrorPersonPreview.dataset.url = url;
+          mirrorPersonPreview.src = url;
+          mirrorPersonDrop.classList.add("has-image");
+        }
+        if (mirrorPersonName) mirrorPersonName.textContent = file.name;
+        mirrorPersonFile = file;
+        setMirrorStatus("本人照片已就绪：" + file.name + "。", "ok");
+        updateMirrorSummary();
+      });
+    }
 
-    document.getElementById("inspirationInput").addEventListener("change", (event) => {
-      const files = [...event.target.files].filter((file) => file.type.startsWith("image/"));
-      files.forEach((file) => {
-        inspirationItems.push({
-          id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-          file,
-          url: URL.createObjectURL(file)
+    if (mirrorClothesInput) {
+      mirrorClothesInput.addEventListener("change", (event) => {
+        const picked = Array.from(event.target.files || []);
+        event.target.value = "";
+        const errors = [];
+        const accepted = [];
+        picked.forEach((file) => {
+          const error = validateMirrorFile(file, "衣服");
+          if (error) errors.push(error);
+          else accepted.push(file);
         });
+        const room = MIRROR_MAX_CLOTHES - mirrorClothesFiles.length;
+        if (accepted.length > room) {
+          errors.push("最多 " + MIRROR_MAX_CLOTHES + " 张衣服照片，本次仅加入前 " + Math.max(room, 0) + " 张。");
+        }
+        mirrorClothesFiles = mirrorClothesFiles.concat(accepted.slice(0, Math.max(room, 0)));
+        renderMirrorClothesThumbs();
+        updateMirrorSummary();
+        if (errors.length) {
+          setMirrorStatus(errors.join(" "), "error");
+          showToast("部分衣服照片未加入");
+        } else if (accepted.length) {
+          setMirrorStatus("已加入 " + accepted.length + " 张衣服照片，共 " + mirrorClothesFiles.length + " 张。", "ok");
+        }
       });
-      event.target.value = "";
-      renderInspirationItems();
-      updateAll();
-      showToast(files.length ? "灵感图已收藏" : "未识别到图片文件");
-    });
+    }
 
-    document.getElementById("selectAllWardrobeButton").addEventListener("click", () => {
-      wardrobeItems.forEach((item) => {
-        item.selected = true;
+    if (mirrorClearButton) {
+      mirrorClearButton.addEventListener("click", () => {
+        if (mirrorPersonPreview && mirrorPersonPreview.dataset.url) {
+          URL.revokeObjectURL(mirrorPersonPreview.dataset.url);
+          delete mirrorPersonPreview.dataset.url;
+        }
+        if (mirrorPersonPreview) {
+          mirrorPersonPreview.removeAttribute("src");
+          mirrorPersonPreview.dataset.url = "";
+        }
+        if (mirrorPersonDrop) mirrorPersonDrop.classList.remove("has-image");
+        if (mirrorPersonName) mirrorPersonName.textContent = "1 张，正面全身或半身";
+        mirrorPersonFile = null;
+        mirrorClothesFiles = [];
+        renderMirrorClothesThumbs();
+        updateMirrorSummary();
+        setMirrorStatus("");
+        showToast("已清空换衣镜");
       });
-      renderWardrobeItems();
+    }
+
+    if (mirrorGenerateButton) mirrorGenerateButton.addEventListener("click", runMirrorDress);
+
+    // ===== 页面切换 =====
+    pageTabs.querySelectorAll("button[data-page]").forEach((button) => {
+      button.addEventListener("click", () => switchPage(button.dataset.page));
     });
 
-    document.getElementById("clearWardrobeButton").addEventListener("click", () => {
-      wardrobeItems.forEach((item) => URL.revokeObjectURL(item.url));
-      inspirationItems.forEach((item) => URL.revokeObjectURL(item.url));
-      wardrobeItems = [];
-      inspirationItems = [];
-      document.getElementById("orderImportText").value = "暂未导入订单；优先使用已上传衣橱照片。";
-      renderWardrobeItems();
-      showToast("衣橱已清空");
+    // ===== 提示词与模板操作 =====
+    document.querySelectorAll(".template-toggle").forEach((button) => {
+      button.addEventListener("click", () => setPromptCollapsed(!promptCollapsed));
     });
-
-    document.getElementById("fetchWeatherButton").addEventListener("click", () => {
-      fetchWeather();
-    });
-
-    pageTabs.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-page]");
-      if (!button) return;
-      switchPage(button.dataset.page);
-    });
-
-    styleChips.forEach((chip) => {
-      chip.addEventListener("click", () => {
-        chip.classList.toggle("active");
-        updateAll();
-      });
-    });
-
-    tokenInputs.forEach((input) => input.addEventListener("input", updateAll));
-    tokenInputs.forEach((input) => input.addEventListener("change", updateAll));
-    apiInputs.forEach((input) => input.addEventListener("input", updateRequestPreview));
-    apiInputs.forEach((input) => input.addEventListener("change", updateRequestPreview));
-    templateAreas.forEach((area) => area.addEventListener("input", updateAll));
 
     document.querySelectorAll(".copy-template").forEach((button) => {
       button.addEventListener("click", () => {
-        const page = button.closest(".page").dataset.page;
-        copyText(document.querySelector(`[data-template="${page}"]`).value);
+        const area = button.closest(".module")?.querySelector("[data-template]");
+        if (area) copyText(area.value);
+        showToast("模板已复制");
       });
     });
 
     document.querySelectorAll(".copy-result").forEach((button) => {
       button.addEventListener("click", () => {
-        const page = button.closest(".page").dataset.page;
-        copyText(document.querySelector(`[data-result="${page}"]`).value);
+        const area = button.closest(".module")?.querySelector("[data-result]");
+        if (area) copyText(area.value);
+        showToast("提示词已复制");
       });
     });
 
-    document.querySelectorAll(".template-toggle").forEach((button) => {
-      button.addEventListener("click", () => {
-        setPromptCollapsed(!promptCollapsed);
+    const inputToggleButton = document.getElementById("inputToggleButton");
+    if (inputToggleButton) {
+      inputToggleButton.addEventListener("click", () => setInputCollapsed(!inputCollapsed));
+    }
+
+    const exportButton = document.getElementById("exportButton");
+    if (exportButton) exportButton.addEventListener("click", exportJson);
+
+    const resetTemplatesButton = document.getElementById("resetTemplatesButton");
+    if (resetTemplatesButton) {
+      resetTemplatesButton.addEventListener("click", () => {
+        localStorage.removeItem("stylePromptTemplates");
+        loadTemplates();
+        updateAll();
+        showToast("模板已重置");
       });
-    });
+    }
 
-    document.getElementById("inputToggleButton").addEventListener("click", () => {
-      setInputCollapsed(!inputCollapsed);
-    });
+    const testApiButton = document.getElementById("testApiButton");
+    if (testApiButton) testApiButton.addEventListener("click", () => testApiConnection());
 
-    document.getElementById("copyActiveButton").addEventListener("click", () => {
-      copyText(document.querySelector(`[data-result="${activePage}"]`).value);
-    });
+    const copyActiveButton = document.getElementById("copyActiveButton");
+    if (copyActiveButton) {
+      copyActiveButton.addEventListener("click", () => {
+        copyText(document.querySelector(`[data-result="${activePage}"]`)?.value || "");
+      });
+    }
 
-    document.getElementById("copyRequestButton").addEventListener("click", () => {
-      copyText(document.getElementById("requestPreview").value);
-    });
-
-    document.getElementById("saveApiButton").addEventListener("click", () => {
-      saveApiConfig();
-      updateRequestPreview();
-    });
-
-    document.getElementById("testApiButton").addEventListener("click", () => {
-      testApiConnection();
-    });
-
-    document.getElementById("buildImageRequestButton").addEventListener("click", () => {
-      generateImage();
-    });
-
-    document.getElementById("exportButton").addEventListener("click", exportJson);
-
-    document.getElementById("resetTemplatesButton").addEventListener("click", () => {
-      localStorage.removeItem("stylePromptTemplates");
-      loadTemplates();
-      updateAll();
-      showToast("模板已重置");
-    });
-
+    const buildImageRequestButton = document.getElementById("buildImageRequestButton");
+    if (buildImageRequestButton) buildImageRequestButton.addEventListener("click", () => generateImage());
     loadSavedApiConfig();
     loadTemplates();
-    renderWardrobeItems();
+    renderMirrorClothesThumbs();
+    updateMirrorSummary();
     updateAll();
     setInputCollapsed(inputCollapsed);
     setPromptCollapsed(promptCollapsed);

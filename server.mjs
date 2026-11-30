@@ -12,8 +12,14 @@ const host = process.env.HOST || "0.0.0.0";
 const upstreamBase = trimRight(process.env.WISART_BASE_URL || "https://wisart.kuaileshifu.com", "/");
 const imageGeneratePath = process.env.WISART_IMAGE_GENERATE_PATH || "/v1/images/generations";
 const imageEditPath = process.env.WISART_IMAGE_EDIT_PATH || "/v1/images/edits";
-const fixedImageSize = process.env.WISART_IMAGE_SIZE || "1536x1024";
-
+const fixedImageSize = process.env.WISART_IMAGE_SIZE || "1920x1080";
+const defaultModel = process.env.WISART_MODEL || "xiadeng-image-1";
+const preferredResponseFormat = process.env.WISART_RESPONSE_FORMAT || "";
+// 异步出图任务轮询（服务商若返回 task_id，则轮询该地址取图）
+const tasksBase = process.env.WISART_TASKS_BASE || upstreamBase.replace(/\/v\d+$/, "");
+const tasksPath = process.env.WISART_TASKS_PATH || "/api/image-tasks";
+const DRESS_TASK_TIMEOUT_MS = 240 * 1000;
+const DRESS_TASK_POLL_MS = 5000;
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -52,8 +58,16 @@ createServer(async (req, res) => {
       await handleWeather(url, res);
       return;
     }
-
+    if (url.pathname === "/api/config" && req.method === "GET") {
+      handleConfig(res);
+      return;
+    }
+    if (url.pathname === "/api/wardrobe/dress" && req.method === "POST") {
+      await handleWardrobeDress(req, res);
+      return;
+    }
     await serveStatic(url.pathname, res);
+
   } catch (error) {
     sendJson(res, 500, { error: { message: error.message || "Server error" } });
   }
@@ -131,6 +145,20 @@ async function handleModelTest(req, res) {
   sendJson(res, 200, { endpoint, ...payload });
 }
 
+function handleConfig(res) {
+  const configured = Boolean(process.env.WISART_BASE_URL || process.env.WISART_API_KEY);
+  sendJson(res, 200, {
+    endpoint: upstreamBase,
+    model: defaultModel,
+    size: fixedImageSize,
+    generate_path: imageGeneratePath,
+    edit_path: imageEditPath,
+    configured,
+    has_api_key: Boolean(process.env.WISART_API_KEY || process.env.OPENAI_API_KEY),
+    note: "接口配置由后端 .env.local 提供，前端不展示密钥。"
+  });
+}
+
 async function handleWeather(url, res) {
   const city = (url.searchParams.get("city") || "").trim();
   if (!city) {
@@ -202,11 +230,25 @@ function buildJsonBody(fields) {
 }
 
 function appendCommonFields(target, fields) {
-  appendField(target, "model", fields.model || "gpt-image-2");
-  appendField(target, "prompt", fields.prompt || "");
+  appendField(target, "model", fields.model || defaultModel);
+  const prompt = buildPrompt(fields);
+  appendField(target, "prompt", prompt);
   appendField(target, "size", fields.size || fixedImageSize);
   appendField(target, "n", Number(fields.n || 1));
-  appendField(target, "response_format", fields.response_format || "b64_json");
+  appendField(target, "response_format", preferredResponseFormat || fields.response_format || "b64_json");
+}
+
+function buildPrompt(fields) {
+  const base = fields.prompt || "";
+  const swap = fields.swap_plan || "";
+  const swapMode = fields.swap_mode === "1" || fields.swap_mode === "true";
+  if (!swapMode || !swap) return base;
+  const instruction = [
+    "【换装模式】请保留人物身份、五官、脸型、肤色、年龄感和自然身材比例不变，仅更换服装。",
+    "换装指令：" + swap,
+    "衣物必须真实穿在身上，褶皱、遮挡、袖长、腰线、鞋包位置和配饰关系都要合理，不要悬浮或贴图感明显。"
+  ].join("\n");
+  return base ? `${base}\n\n${instruction}` : instruction;
 }
 
 function appendField(target, key, value) {
@@ -216,6 +258,289 @@ function appendField(target, key, value) {
   } else {
     target[key] = value;
   }
+}
+
+// ===== 换衣镜 · 增强路线：两阶段换装管线 =====
+// 阶段 A：解析上传的「本人照片 person」+「多张衣服照片 clothes」（multipart/form-data）
+// 阶段 B：把人物图作为基底、衣服图作为参考，交给上游 images/edits 合成真实上身效果
+const MIRROR_MAX_PERSON_BYTES = 10 * 1024 * 1024;
+const MIRROR_MAX_CLOTHES_BYTES = 10 * 1024 * 1024;
+const MIRROR_MAX_CLOTHES_COUNT = 8;
+const MIRROR_ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+async function handleWardrobeDress(req, res) {
+  if (!/multipart\/form-data/i.test(req.headers["content-type"] || "")) {
+    sendJson(res, 400, { error: { message: "请使用 multipart/form-data 上传本人照片与衣服照片。" } });
+    return;
+  }
+
+  const apiKey = process.env.WISART_API_KEY || process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    sendJson(res, 400, { error: { message: "后端未配置 WISART_API_KEY，请检查 .env.local。" } });
+    return;
+  }
+
+  let personFile = null;
+  const clothesFiles = [];
+  let promptText = "";
+
+  try {
+    const inbound = new Request("http://127.0.0.1/api/wardrobe/dress", {
+      method: "POST",
+      headers: { "content-type": req.headers["content-type"] },
+      body: await readRequestBody(req)
+    });
+    const form = await inbound.formData();
+    for (const [key, value] of form.entries()) {
+      if (key === "person" && value && typeof value.arrayBuffer === "function") {
+        personFile = value;
+      } else if (key === "clothes" && value && typeof value.arrayBuffer === "function") {
+        clothesFiles.push(value);
+      } else if (key === "prompt") {
+        promptText = String(value || "");
+      }
+    }
+  } catch (error) {
+    sendJson(res, 400, { error: { message: "图片解析失败：" + (error.message || error) } });
+    return;
+  }
+
+  if (!personFile) {
+    sendJson(res, 400, { error: { message: "缺少本人照片（字段名 person）。" } });
+    return;
+  }
+  if (!clothesFiles.length) {
+    sendJson(res, 400, { error: { message: "请至少上传一张衣服照片（字段名 clothes）。" } });
+    return;
+  }
+
+  const acceptedTypes = MIRROR_ALLOWED_TYPES;
+  // ---- 阶段 A：素材校验 ----
+  const personType = personFile.type || "application/octet-stream";
+  if (!acceptedTypes.includes(personType)) {
+    sendJson(res, 400, { error: { message: "本人照片格式不支持，仅支持 JPG / PNG / WEBP。" } });
+    return;
+  }
+  const personBytes = await personFile.arrayBuffer();
+  if (personBytes.byteLength > MIRROR_MAX_PERSON_BYTES) {
+    sendJson(res, 400, { error: { message: "本人照片超过 10MB，请压缩后重试。" } });
+    return;
+  }
+
+  const clothesParts = [];
+  for (let index = 0; index < clothesFiles.length; index += 1) {
+    if (clothesParts.length >= MIRROR_MAX_CLOTHES_COUNT) break;
+    const file = clothesFiles[index];
+    const type = file.type || "application/octet-stream";
+    if (!acceptedTypes.includes(type)) {
+      sendJson(res, 400, { error: { message: "第 " + (index + 1) + " 张衣服照片格式不支持，仅支持 JPG / PNG / WEBP：" + (file.name || "") } });
+      return;
+    }
+    const bytes = await file.arrayBuffer();
+    if (bytes.byteLength > MIRROR_MAX_CLOTHES_BYTES) {
+      sendJson(res, 400, { error: { message: "第 " + (index + 1) + " 张衣服照片超过 10MB：" + (file.name || "") } });
+      return;
+    }
+    clothesParts.push({ blob: new Blob([bytes], { type }), name: file.name || ("cloth-" + (index + 1) + ".png") });
+  }
+
+  const dressPrompt = buildDressPrompt(promptText, clothesParts.length);
+
+  // ---- 阶段 B：调用上游做图生图换装（按上游能力自动尝试两种协议）----
+  // 说明：本接口(xiadeng-image-1)原生只有文生图 generations。
+  // 这里依次尝试：
+  //   1) JSON generations + image 字段（部分上游支持参考图）
+  //   2) multipart images/edits（标准 OpenAI 图生图）
+  // 两者都不可用时，返回明确的可读错误，而不是裸露的 404/502。
+  const attempts = [
+    { name: "generations+image", kind: "json" },
+    { name: "images/edits", kind: "form" }
+  ];
+
+  const errors = [];
+  for (const attemptPlan of attempts) {
+    try {
+      const outcome = await callUpstreamDress(attemptPlan.kind, {
+        apiKey,
+        personBytes,
+        personType,
+        personName: personFile.name,
+        clothesParts,
+        dressPrompt
+      });
+      if (outcome.ok) {
+        // 同步直出成图
+        if (payloadHasImages(outcome.payload)) {
+          sendCors(res, 200, "application/json; charset=utf-8");
+          res.end(JSON.stringify(outcome.payload));
+          return;
+        }
+        // 异步任务：轮询取图
+        const taskId = findTaskId(outcome.payload);
+        if (taskId) {
+          const polled = await pollTask(taskId, apiKey);
+          if (polled.ok) {
+            sendCors(res, 200, "application/json; charset=utf-8");
+            res.end(JSON.stringify(polled.payload));
+            return;
+          }
+          errors.push(attemptPlan.name + " → task " + taskId + " " + (polled.payload?.error?.message || "轮询失败"));
+          continue;
+        }
+        errors.push(attemptPlan.name + " → HTTP " + outcome.status + "（响应中既无成图也无 task_id）" + " " + stringifyBrief(outcome.payload));
+        continue;
+      }
+      errors.push(attemptPlan.name + " → HTTP " + outcome.status + " " + stringifyBrief(outcome.payload));
+    } catch (error) {
+      errors.push(attemptPlan.name + " → " + (error.message || String(error)));
+    }
+  }
+
+  sendJson(res, 502, {
+    error: {
+      message:
+        "换装生成调用失败：两种上游协议（generations+image / images/edits）都未成功，无法把人物照与衣服照合成为上身效果。" +
+        "常见原因是服务商网关拦截（Cloudflare 页 / 1010）或其出图后端返回 502，并非接口一定不支持换装。" +
+        "请检查 WISART_BASE_URL 指向的服务是否在线、当前出口 IP 是否被 Cloudflare 临时封禁。" +
+        "上游返回：" + errors.join("；")
+    }
+  });
+}
+
+
+// 按上游能力尝试一次换装请求；返回 { ok, status, payload }
+async function callUpstreamDress(kind, ctx) {
+  const { apiKey, personBytes, personType, personName, clothesParts, dressPrompt } = ctx;
+  const personBlob = new Blob([personBytes], { type: personType });
+
+  if (kind === "json") {
+    const toDataUrl = async (blob) => {
+      const buf = Buffer.from(await blob.arrayBuffer());
+      return "data:" + blob.type + ";base64," + buf.toString("base64");
+    };
+    const images = [];
+    images.push(await toDataUrl(personBlob));
+    for (const part of clothesParts) images.push(await toDataUrl(part.blob));
+
+    const response = await fetch(resolveImageEndpoint(upstreamBase, false), {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: defaultModel,
+        prompt: dressPrompt,
+        size: fixedImageSize,
+        n: 1,
+        response_format: preferredResponseFormat || "b64_json",
+        image: images
+      })
+    });
+    const payload = await readJsonish(response);
+    return { ok: response.ok, status: response.status, payload };
+  }
+
+  const form = new FormData();
+  form.append("model", defaultModel);
+  form.append("prompt", dressPrompt);
+  form.append("size", fixedImageSize);
+  form.append("n", "1");
+  form.append("response_format", preferredResponseFormat || "b64_json");
+  form.append("image", personBlob, personName || "person.png");
+  clothesParts.forEach((part) => form.append("image[]", part.blob, part.name));
+
+  const response = await fetch(resolveImageEndpoint(upstreamBase, true), {
+    method: "POST",
+    headers: { Authorization: "Bearer " + apiKey },
+    body: form
+  });
+  const payload = await readJsonish(response);
+  return { ok: response.ok, status: response.status, payload };
+}
+
+async function readJsonish(response) {
+  const text = await response.text();
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    return { raw: text };
+  }
+}
+
+function stringifyBrief(payload) {
+  try {
+    const text = typeof payload === "string" ? payload : JSON.stringify(payload);
+    return text.length > 160 ? text.slice(0, 160) + "..." : text;
+  } catch {
+    return String(payload);
+  }
+}
+// 判断 payload 是否已含成图（同步返回 url / b64_json）
+function payloadHasImages(payload) {
+  const data = payload?.data;
+  if (Array.isArray(data)) {
+    return data.some((item) => item && (item.url || item.b64_json || item.b64Json || item.image_base64));
+  }
+  return Boolean(payload?.url || payload?.b64_json || payload?.image);
+}
+
+// 从 payload 中提取异步 task id（兼容多种字段命名）
+function findTaskId(payload) {
+  if (!payload || typeof payload !== "object") return null;
+  for (const key of ["task_id", "taskId", "id"]) {
+    if (payload[key]) return String(payload[key]);
+  }
+  if (payload.task && typeof payload.task === "object") {
+    return payload.task.id || payload.task.task_id || payload.task.taskId || null;
+  }
+  const tasks = payload.tasks;
+  if (Array.isArray(tasks) && tasks.length) {
+    return String(tasks[0].id || tasks[0].task_id || tasks[0].taskId || tasks[0]);
+  }
+  return null;
+}
+
+// 轮询异步出图任务，直到出图或失败/超时
+async function pollTask(taskId, apiKey) {
+  const url = tasksBase + tasksPath + "?ids=" + encodeURIComponent(taskId);
+  const deadline = Date.now() + DRESS_TASK_TIMEOUT_MS;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, DRESS_TASK_POLL_MS));
+    let payload;
+    let status = 0;
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: { Authorization: "Bearer " + apiKey }
+      });
+      status = response.status;
+      payload = await readJsonish(response);
+    } catch (error) {
+      return { ok: false, status: 0, payload: { error: { message: "轮询任务失败：" + (error.message || error) } } };
+    }
+    if (payloadHasImages(payload)) {
+      return { ok: true, status, payload };
+    }
+    const statusText = String(payload?.status || payload?.state || "");
+    if (/fail|error/i.test(statusText)) {
+      return { ok: false, status: status || 500, payload };
+    }
+    // pending / processing / running：继续轮询
+  }
+  return { ok: false, status: 504, payload: { error: { message: "异步出图任务超时（" + Math.round(DRESS_TASK_TIMEOUT_MS / 1000) + "s）" } } };
+}
+function buildDressPrompt(extraPrompt, clothCount) {
+  const base = [
+    "任务：虚拟试衣换装（Virtual Try-On）。",
+    "输入：第 1 张图片是人物照片，作为唯一基底；其余 " + clothCount + " 张图片是待穿上的衣服商品图。",
+    "要求：",
+    "1. 严格保留人物身份：五官、脸型、肤色、发型、年龄感、身材比例、姿态与背景保持不变；",
+    "2. 将参考服装真实穿到该人物身上，自动处理尺码与体型贴合、褶皱、遮挡、袖长与腰线；",
+    "3. 服装颜色、图案、材质、版型必须与服装参考图一致，不要臆造或改款；",
+    "4. 光源方向、阴影、透明度与人物原图一致，不要出现贴图感、悬浮感或肢体变形；",
+    "5. 输出写实照片风格，画面干净，不要添加文字、水印与拼贴。"
+  ].join("\n");
+  const extra = String(extraPrompt || "").trim();
+  return extra ? base + "\n补充要求：" + extra : base;
 }
 
 async function serveStatic(pathname, res) {
