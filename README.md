@@ -115,18 +115,23 @@ WISART_API_KEY=your_api_key_here
 
 ### 能力边界（重要）
 
-换装依赖图生图（图片编辑 / 虚拟试衣）能力。服务端已按两种协议自动尝试：
+换装能否成功，取决于所选服务商是否支持「带参考图」的出图能力。服务端会按两种协议自动尝试：
 
-1. `POST /v1/images/generations` + `image` 参考图字段；
-2. `POST /v1/images/edits`（标准 OpenAI 图生图）。
+1. `POST /v1/images/generations` + `image` 参考图字段（当前可用路径）；
+2. `POST /v1/images/edits`（标准 OpenAI 图生图，以人物图为底图编辑）。
 
-当前配置的 `xiadeng-image-1` 是纯文生图模型，两条链路分别返回 `502` 与 `404`，
-因此该 Key 下无法完成真实换装，接口会直接返回可读的原因说明。
+实测 `image-2.6` 走第 1 种协议可以真实换装：保留本人五官、发型、体型与姿势，
+只替换衣服，衣服颜色材质与上传图片一致。若两路都失败（例如服务商网关拦截、
+返回 502/404），接口会直接返回可读的原因说明，不会静默失败。
 
-要让换衣镜真正可用，需要满足下面任一条：
+建议：
 
-- 换用支持 `images/edits`（或带 `image` 入参）的模型与接口地址；
-- 或配置专用的虚拟试衣（Virtual Try-On）服务，并把 `handleWardrobeDress`
-  的阶段 B 改为调用它。
+- 优先选支持参考图（`image` 入参）或 `images/edits` 的模型与接口地址；
+- 若追求更强的保脸效果，可配置专用的虚拟试衣（Virtual Try-On）服务，
+  把 `generateDressResult` 中的上游调用替换成它。
 
 纯文生图页面（发型 / 穿搭 / 国风COS）不受影响，可正常使用。
+
+## 致谢
+
+感谢 [linux.do](https://linux.do/) 的佬友们提供的思路、反馈与帮助。 🎉
