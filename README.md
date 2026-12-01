@@ -80,9 +80,12 @@ WISART_API_KEY=your_api_key_here
 - 前端结果区渲染生成图，`b64_json` 返回，可直接保存为 PNG / JPG。
 - 背景与光影沿用人物原图，不做二次抠图替换。
 
-### 接口
+### 接口（异步任务）
 
-`POST /api/wardrobe/dress`（`multipart/form-data`）
+生图耗时较长，公网入口（网关 / CDN）通常会因等待过久掐断连接。
+因此接口改成**提交即返回 + 轮询取结果**，不再长时间占用单条 HTTP 连接。
+
+**第一步：提交任务**　`POST /api/wardrobe/dress`（`multipart/form-data`）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
@@ -90,7 +93,25 @@ WISART_API_KEY=your_api_key_here
 | `clothes` | file | 衣服照片，必填，可重复 1–8 次 |
 | `prompt` | text | 可选，补充换装要求 |
 
-返回：上游结果 JSON（含 `data[].b64_json`），或 `{"error":{"message":"..."}}`。
+返回 `202`：
+
+```json
+{ "job_id": "dress-xxx", "status": "pending", "poll": "/api/wardrobe/dress?id=dress-xxx" }
+```
+
+**第二步：轮询结果**　`GET /api/wardrobe/dress?id=<job_id>`
+
+```json
+{ "job_id": "dress-xxx", "status": "running", "stage": "provider:polling" }
+```
+
+`status` 取值：`pending` 排队中 / `running` 生成中 / `done` 已完成 / `error` 失败。
+任务完成后响应带 `result`（含 `data[].url` 或 `data[].b64_json`）；失败带 `error.message`。
+
+任务保存在内存中，30 分钟过期；服务重启后未取回的任务会失效，需重新提交。
+前端每 2.5 秒轮询一次，最长等待 10 分钟。
+
+**兼容**：若后端直接返回成图（旧行为），前端会自动识别并跳过轮询。
 
 ### 能力边界（重要）
 

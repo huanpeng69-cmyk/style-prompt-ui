@@ -66,6 +66,15 @@ createServer(async (req, res) => {
       await handleWardrobeDress(req, res);
       return;
     }
+    if (url.pathname === "/api/wardrobe/dress" && req.method === "GET") {
+      const jobId = (url.searchParams.get("id") || "").trim();
+      if (!jobId) {
+        sendJson(res, 400, { error: { message: "缺少任务号 id。" } });
+        return;
+      }
+      handleDressJobStatus(res, jobId);
+      return;
+    }
     await serveStatic(url.pathname, res);
 
   } catch (error) {
@@ -346,48 +355,120 @@ async function handleWardrobeDress(req, res) {
 
   const dressPrompt = buildDressPrompt(promptText, clothesParts.length);
 
-  // ---- 阶段 B：调用上游做图生图换装（按上游能力自动尝试两种协议）----
-  // 说明：本接口(xiadeng-image-1)原生只有文生图 generations。
-  // 这里依次尝试：
-  //   1) JSON generations + image 字段（部分上游支持参考图）
-  //   2) multipart images/edits（标准 OpenAI 图生图）
-  // 两者都不可用时，返回明确的可读错误，而不是裸露的 404/502。
+  // 立刻建任务并返回任务号，不在本次 HTTP 请求里等待出图。
+  // 原因：生图耗时十几秒到几分钟，公网入口(网关/CDN)等不了那么久会直接掐断连接。
+  const jobId = createDressJob();
+  runDressJob(jobId, {
+    apiKey,
+    personBytes,
+    personType,
+    personName: personFile.name,
+    clothesParts,
+    dressPrompt
+  });
+
+  sendJson(res, 202, {
+    job_id: jobId,
+    status: "pending",
+    poll: "/api/wardrobe/dress?id=" + jobId
+  });
+}
+
+// ===== 换装异步任务 =====
+// 出图耗时较长，公网入口(网关/CDN)等不了会掐断连接，因此改为「提交拿 job_id + 轮询取结果」。
+const dressJobs = new Map();
+const DRESS_JOB_TTL_MS = 30 * 60 * 1000;
+
+function pruneDressJobs() {
+  const now = Date.now();
+  for (const [id, job] of dressJobs) {
+    if (now - job.createdAt > DRESS_JOB_TTL_MS) dressJobs.delete(id);
+  }
+}
+
+function createDressJob() {
+  pruneDressJobs();
+  const id = "dress-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+  dressJobs.set(id, {
+    id,
+    status: "pending",
+    stage: "queued",
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+    result: null,
+    error: null
+  });
+  return id;
+}
+
+function updateDressJob(id, patch) {
+  const job = dressJobs.get(id);
+  if (!job) return;
+  Object.assign(job, patch, { updatedAt: Date.now() });
+}
+
+// 后台执行出图，不阻塞也 不 await
+function runDressJob(id, ctx) {
+  const report = (stage) => updateDressJob(id, { status: "running", stage });
+  generateDressResult(ctx, report)
+    .then((outcome) => {
+      if (outcome.ok) {
+        updateDressJob(id, { status: "done", stage: "completed", result: outcome.payload });
+      } else {
+        updateDressJob(id, { status: "error", stage: "failed", error: outcome.error });
+      }
+    })
+    .catch((error) => {
+      updateDressJob(id, { status: "error", stage: "failed", error: { message: error.message || String(error) } });
+    });
+}
+
+// 查询任务状态：pending / running / done / error
+function handleDressJobStatus(res, id) {
+  const job = dressJobs.get(id);
+  if (!job) {
+    sendJson(res, 404, { error: { message: "任务不存在或已过期（超过 30 分钟），请重新提交。" } });
+    return;
+  }
+  const base = { job_id: job.id, status: job.status, stage: job.stage };
+  if (job.status === "done") {
+    sendJson(res, 200, { ...base, result: job.result });
+    return;
+  }
+  if (job.status === "error") {
+    sendJson(res, 200, { ...base, error: job.error });
+    return;
+  }
+  sendJson(res, 200, base);
+}
+
+// 实际调用上游出图（原 handleWardrobeDress 阶段 B 的逻辑）
+async function generateDressResult(ctx, onStage) {
+  const { apiKey } = ctx;
   const attempts = [
     { name: "generations+image", kind: "json" },
     { name: "images/edits", kind: "form" }
   ];
-
   const errors = [];
   for (const attemptPlan of attempts) {
+    if (onStage) onStage("provider:" + attemptPlan.name);
     try {
-      const outcome = await callUpstreamDress(attemptPlan.kind, {
-        apiKey,
-        personBytes,
-        personType,
-        personName: personFile.name,
-        clothesParts,
-        dressPrompt
-      });
+      const outcome = await callUpstreamDress(attemptPlan.kind, ctx);
       if (outcome.ok) {
         // 同步直出成图
         if (payloadHasImages(outcome.payload)) {
-          sendCors(res, 200, "application/json; charset=utf-8");
-          res.end(JSON.stringify(outcome.payload));
-          return;
+          return { ok: true, payload: outcome.payload };
         }
-        // 异步任务：轮询取图
+        // 上游异步任务：继续轮询
         const taskId = findTaskId(outcome.payload);
         if (taskId) {
+          if (onStage) onStage("provider:polling");
           const polled = await pollTask(taskId, apiKey);
-          if (polled.ok) {
-            sendCors(res, 200, "application/json; charset=utf-8");
-            res.end(JSON.stringify(polled.payload));
-            return;
-          }
+          if (polled.ok) return { ok: true, payload: polled.payload };
           errors.push(attemptPlan.name + " → task " + taskId + " " + (polled.payload?.error?.message || "轮询失败"));
           continue;
         }
-        errors.push(attemptPlan.name + " → HTTP " + outcome.status + "（响应中既无成图也无 task_id）" + " " + stringifyBrief(outcome.payload));
+        errors.push(attemptPlan.name + " → HTTP " + outcome.status + "（响应中既无成图也无 task_id） " + stringifyBrief(outcome.payload));
         continue;
       }
       errors.push(attemptPlan.name + " → HTTP " + outcome.status + " " + stringifyBrief(outcome.payload));
@@ -395,16 +476,15 @@ async function handleWardrobeDress(req, res) {
       errors.push(attemptPlan.name + " → " + (error.message || String(error)));
     }
   }
-
-  sendJson(res, 502, {
+  return {
+    ok: false,
     error: {
       message:
-        "换装生成调用失败：两种上游协议（generations+image / images/edits）都未成功，无法把人物照与衣服照合成为上身效果。" +
-        "常见原因是服务商网关拦截（Cloudflare 页 / 1010）或其出图后端返回 502，并非接口一定不支持换装。" +
-        "请检查 WISART_BASE_URL 指向的服务是否在线、当前出口 IP 是否被 Cloudflare 临时封禁。" +
+        "换装生成失败：两种上游协议（generations+image / images/edits）都未成功。" +
+        "常见原因是服务商网关拦截（Cloudflare 页 / 1010）或其出图后端返回 502。" +
         "上游返回：" + errors.join("；")
     }
-  });
+  };
 }
 
 

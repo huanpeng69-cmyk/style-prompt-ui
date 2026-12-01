@@ -3203,6 +3203,21 @@ Hanfu & Cosplay Shopping Guide
       }
     }
 
+    // 换装是异步任务：提交拿 job_id，再轮询取结果（避免公网入口因长时间等待而断开）
+    const MIRROR_JOB_POLL_MS = 2500;
+    const MIRROR_JOB_TIMEOUT_MS = 10 * 60 * 1000;
+
+    function describeMirrorStage(stage) {
+      const map = {
+        queued: "任务已提交，排队中...",
+        "provider:generations+image": "已提交给 AI 服务，正在生成...",
+        "provider:images/edits": "正在尝试图生图接口...",
+        "provider:polling": "AI 服务生成中，等待取回结果...",
+        completed: "生成完成，正在取回图片..."
+      };
+      return map[stage] || "生成中，请稍候...";
+    }
+
     async function runMirrorDress() {
       if (!mirrorPersonFile) {
         setMirrorStatus("请先上传本人照片。", "error");
@@ -3231,23 +3246,63 @@ Hanfu & Cosplay Shopping Guide
         mirrorClothesFiles.forEach((file) => formData.append("clothes", file, file.name || "cloth.png"));
         formData.append("prompt", getPagePrompt("wardrobe"));
 
-        const endpoint = getBackendEndpoint("/api/wardrobe/dress", getApiConfig());
+        const api = getApiConfig();
+        const endpoint = getBackendEndpoint("/api/wardrobe/dress", api);
         const response = await fetch(endpoint, { method: "POST", body: formData });
         if (response.status === 404) {
-          throw new Error("后端未启用增强换装接口（/api/wardrobe/dress），请更新 server.mjs 后重启服务。");
+          throw new Error("后端未启用换装接口（/api/wardrobe/dress），请更新 server.mjs 并重启服务。");
         }
-        const contentType = response.headers.get("content-type") || "";
-        const payload = contentType.includes("application/json")
-          ? await response.json()
-          : { raw: await response.text() };
-        if (!response.ok) {
-          const message = payload?.error?.message || payload?.message || payload?.raw || ("请求失败：" + response.status);
-          throw new Error(message);
+        const submit = await response.json().catch(() => ({}));
+        if (!response.ok && !submit?.job_id) {
+          throw new Error(submit?.error?.message || submit?.message || ("提交失败：" + response.status));
         }
-        const images = extractGeneratedImages(payload);
-        if (!images.length) throw new Error("接口已返回，但没有识别到图片字段。");
+
+        // 兼容旧后端：直接返回成图，无需轮询
+        if (!submit?.job_id) {
+          const directImages = extractGeneratedImages(submit);
+          if (!directImages.length) throw new Error("接口已返回，但没有识别到图片字段。");
+          renderGeneratedImages(directImages, "wardrobe");
+          setMirrorStatus("已生成上身效果图。", "ok");
+          showToast("上身效果图已生成");
+          return;
+        }
+
+        // 异步任务：轮询取结果，不再长时间占用单条连接
+        setMirrorStatus("任务已提交，正在生成...");
+        const jobId = submit.job_id;
+        const pollUrl = getBackendEndpoint("/api/wardrobe/dress?id=" + encodeURIComponent(jobId), api);
+        const deadline = Date.now() + MIRROR_JOB_TIMEOUT_MS;
+        let finished = null;
+
+        while (Date.now() < deadline) {
+          await new Promise((resolve) => setTimeout(resolve, MIRROR_JOB_POLL_MS));
+          let statusPayload = null;
+          try {
+            const statusResponse = await fetch(pollUrl);
+            statusPayload = await statusResponse.json().catch(() => null);
+          } catch (pollError) {
+            // 单次轮询网络抖动不应中断整体流程，继续重试
+            setMirrorStatus("网络波动，正在重新查询生成结果...");
+            continue;
+          }
+          if (!statusPayload) continue;
+          if (statusPayload.status === "done") {
+            finished = statusPayload;
+            break;
+          }
+          if (statusPayload.status === "error") {
+            throw new Error(statusPayload?.error?.message || "换装生成失败。");
+          }
+          setMirrorStatus(describeMirrorStage(statusPayload.stage));
+        }
+
+        if (!finished) {
+          throw new Error("生成超时（" + Math.round(MIRROR_JOB_TIMEOUT_MS / 60000) + " 分钟），请稍后重试。");
+        }
+        const images = extractGeneratedImages(finished.result);
+        if (!images.length) throw new Error("任务已完成，但结果中没有识别到图片。");
         renderGeneratedImages(images, "wardrobe");
-        setMirrorStatus("已生成 " + images.length + " 张上身效果图。", "ok");
+        setMirrorStatus("已生成上身效果图。", "ok");
         showToast("上身效果图已生成");
       } catch (error) {
         setMirrorStatus(error.message || "生成失败", "error");
