@@ -445,10 +445,11 @@ function handleDressJobStatus(res, id) {
 // 实际调用上游出图（原 handleWardrobeDress 阶段 B 的逻辑）
 async function generateDressResult(ctx, onStage) {
   const { apiKey } = ctx;
-  const attempts = [
-    { name: "generations+image", kind: "json" },
-    { name: "images/edits", kind: "form" }
-  ];
+  // 协议顺序可配置：edits（以人物图为底图编辑，保脸更好）优先，或 generations 优先
+  const preferEdits = String(process.env.WISART_DRESS_PROTOCOL || "").toLowerCase() === "edits";
+  const attempts = preferEdits
+    ? [{ name: "images/edits", kind: "form" }, { name: "generations+image", kind: "json" }]
+    : [{ name: "generations+image", kind: "json" }, { name: "images/edits", kind: "form" }];
   const errors = [];
   for (const attemptPlan of attempts) {
     if (onStage) onStage("provider:" + attemptPlan.name);
@@ -609,19 +610,21 @@ async function pollTask(taskId, apiKey) {
   return { ok: false, status: 504, payload: { error: { message: "异步出图任务超时（" + Math.round(DRESS_TASK_TIMEOUT_MS / 1000) + "s）" } } };
 }
 function buildDressPrompt(extraPrompt, clothCount) {
-  const base = [
-    "任务：虚拟试衣。只输出一张图，把下面这些衣服同时穿在同一个人身上，呈现真实上身效果。",
-    "输入：第 1 张是人物照片，作为人物与背景的唯一来源；其余 " + clothCount + " 张是待穿上的衣服照片。",
-    "要求：",
-    "1. 所有上传的衣服都要穿上身，按品类自然组合成一套完整穿着；不要遗漏，也不要添加未上传的衣物；",
-    "2. 严格保留人物身份：五官、脸型、肤色、发型、年龄感、身材比例、姿态与背景不变；",
-    "3. 衣服的颜色、图案、材质、版型必须与参考照片一致，不要臆造或改款；",
-    "4. 衣服真实贴合体型：褶皱、遮挡、袖长、腰线、领口、裤长与鞋包位置都要合理；",
-    "5. 光源、阴影、反光与人物原图一致，不要贴图感、悬浮感、边缘生硬或肢体变形；",
-    "6. 写实照片风格，高清细节，画面干净；不要文字、标题、水印、拼贴、分栏或排版元素。"
+  // 短句硬约束：模型对「必须用这张脸」的短指令更服从，长文会把参考图当风格提示而自己造人。
+  const anchor = [
+    "虚拟试衣，只生成一张图。",
+    "第1张图片是本人。必须直接使用这张图里的真实人物，禁止生成新的脸、禁止换人。",
+    "严格保持这个人原有的五官、脸型、发型、发色、肤色、年龄、体型和姿势，不要美颜、不要瘦脸、不要改变身材。",
+    "第2张开始的 " + clothCount + " 张图片是衣服。把这些衣服逐件穿到上面这个人身上，可叠穿（内搭+外搭、上衣+下装）。",
+    "衣服的颜色、图案、材质、领口、袖长、版型必须与衣服图片完全一致，不要改款、换色或凭空发挥。",
+    "真实摄影效果：衣服自然贴合身体，有正常褶皱与遮挡，光线方向和阴影与人物原图一致。",
+    "不要贴图感、不要悬浮、不要肢体变形；画面中不要出现任何文字、水印、拼贴或分栏。"
   ].join("\n");
   const extra = String(extraPrompt || "").trim();
-  return extra ? base + "\n补充要求：" + extra : base;
+  // 前端「换衣镜提示词」模板已经包含同样的硬约束，直接用它，避免与 anchor 重复叠加稀释指令。
+  // 只有模板过短（用户清空或写得太简略）时才回退到内置 anchor。
+  if (extra.length >= 40) return extra.slice(0, 900);
+  return anchor;
 }
 
 async function serveStatic(pathname, res) {
