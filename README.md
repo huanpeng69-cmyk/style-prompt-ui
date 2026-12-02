@@ -106,7 +106,13 @@ WISART_API_KEY=your_api_key_here
 ```
 
 `status` 取值：`pending` 排队中 / `running` 生成中 / `done` 已完成 / `error` 失败。
-任务完成后响应带 `result`（含 `data[].url` 或 `data[].b64_json`）；失败带 `error.message`。
+任务完成后响应带 `result`；失败带 `error.message`。
+
+**图片内联**：服务商返回的通常是第三方域名直链（如 `https://image.mlgb7.com/...`）。
+浏览器直连可能被其 CDN/WAF 拦截（`403 error code: 1010`），表现为「生成成功但页面不显示图」。
+因此服务端会把图片下载下来，以 `data:image/png;base64,...` 形式放进 `data[].b64_data_url`
+一并返回（原直链保留在 `data[].remote_url` 备查）。前端优先使用 `b64_data_url`，
+不再依赖第三方域名。同样的处理也应用在文生图接口 `/api/images/generate` 上。
 
 任务保存在内存中，30 分钟过期；服务重启后未取回的任务会失效，需重新提交。
 前端每 2.5 秒轮询一次，最长等待 10 分钟。

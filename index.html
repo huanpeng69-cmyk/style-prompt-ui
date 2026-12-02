@@ -2878,10 +2878,11 @@ Hanfu & Cosplay Shopping Guide
           return;
         }
         const mimeType = item.mime_type || item.mimeType || "image/png";
+        const dataUrl = item.b64_data_url || item.b64DataUrl || item.data_url || item.dataUrl;
         const b64 = item.b64_json || item.b64Json || item.base64 || item.image_base64 || item.imageBase64;
         const url = item.url || item.image_url || item.imageUrl || item.output_url || item.outputUrl;
         const result = item.result || item.raw || item.data;
-        const src = toImageSrc(b64, mimeType) || toImageSrc(url, mimeType) || toImageSrc(result, mimeType);
+        const src = toImageSrc(dataUrl, mimeType) || toImageSrc(b64, mimeType) || toImageSrc(url, mimeType) || toImageSrc(result, mimeType);
         if (src) {
           candidates.push({ src, label: item.revised_prompt || item.revisedPrompt || "生成图" });
         }

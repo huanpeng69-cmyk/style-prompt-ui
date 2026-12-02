@@ -120,6 +120,23 @@ async function handleImageGenerate(req, res) {
 
   const contentType = upstreamResponse.headers.get("content-type") || "application/json; charset=utf-8";
   const body = await upstreamResponse.arrayBuffer();
+
+  // 若上游返回的是 JSON 且图片是第三方直链，先内联成 data URL 再回给浏览器，
+  // 避免浏览器直连第三方域名被拦（403/1010）导致页面显示不出图。
+  if (upstreamResponse.ok && contentType.includes("application/json")) {
+    try {
+      const payload = JSON.parse(Buffer.from(body).toString("utf8"));
+      if (payloadHasImages(payload)) {
+        await inlineRemoteImages(payload);
+        sendCors(res, upstreamResponse.status, "application/json; charset=utf-8");
+        res.end(JSON.stringify(payload));
+        return;
+      }
+    } catch (error) {
+      // 解析失败就按原样透传
+    }
+  }
+
   sendCors(res, upstreamResponse.status, contentType);
   res.end(Buffer.from(body));
 }
@@ -442,6 +459,63 @@ function handleDressJobStatus(res, id) {
   sendJson(res, 200, base);
 }
 
+// ===== 图片内联 =====
+// 服务商返回的是第三方域名直链，浏览器直接加载可能被其 CDN/WAF 拦截（403/1010），
+// 导致页面拿不到图。这里由后端把图下载下来转成 data: URL 一并返回，前端就不再依赖第三方域名。
+const IMAGE_FETCH_TIMEOUT_MS = 60 * 1000;
+const IMAGE_FETCH_RETRIES = 3;
+
+async function fetchImageAsDataUrl(url) {
+  for (let attempt = 1; attempt <= IMAGE_FETCH_RETRIES; attempt += 1) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), IMAGE_FETCH_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }
+      });
+      if (!response.ok) {
+        if (attempt < IMAGE_FETCH_RETRIES) {
+          await new Promise((r) => setTimeout(r, 1500 * attempt));
+          continue;
+        }
+        return null;
+      }
+      const buf = Buffer.from(await response.arrayBuffer());
+      if (!buf.length) return null;
+      const type = (response.headers.get("content-type") || "image/png").split(";")[0].trim() || "image/png";
+      return "data:" + type + ";base64," + buf.toString("base64");
+    } catch (error) {
+      if (attempt < IMAGE_FETCH_RETRIES) {
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        continue;
+      }
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
+// 把 payload 里 data[].url 的图片下载并内联为 b64，保留 remote_url 备查
+async function inlineRemoteImages(payload) {
+  const items = Array.isArray(payload?.data) ? payload.data : [];
+  for (const item of items) {
+    if (!item || typeof item !== "object") continue;
+    const url = item.url;
+    if (!url || typeof url !== "string" || !/^https?:/i.test(url)) continue;
+    if (item.b64_json || item.b64_data_url) continue;
+    const dataUrl = await fetchImageAsDataUrl(url);
+    if (!dataUrl) continue;
+    const mime = (dataUrl.match(/^data:([^;]+);base64,/) || [])[1] || "image/png";
+    item.remote_url = url;
+    item.mime_type = mime;
+    item.b64_data_url = dataUrl;
+    // 只保留 data URL，避免同时再塞一份 base64 把响应体撑大一倍
+  }
+  return payload;
+}
 // 实际调用上游出图（原 handleWardrobeDress 阶段 B 的逻辑）
 async function generateDressResult(ctx, onStage) {
   const { apiKey } = ctx;
@@ -458,14 +532,14 @@ async function generateDressResult(ctx, onStage) {
       if (outcome.ok) {
         // 同步直出成图
         if (payloadHasImages(outcome.payload)) {
-          return { ok: true, payload: outcome.payload };
+          return { ok: true, payload: await inlineRemoteImages(outcome.payload) };
         }
         // 上游异步任务：继续轮询
         const taskId = findTaskId(outcome.payload);
         if (taskId) {
           if (onStage) onStage("provider:polling");
           const polled = await pollTask(taskId, apiKey);
-          if (polled.ok) return { ok: true, payload: polled.payload };
+          if (polled.ok) return { ok: true, payload: await inlineRemoteImages(polled.payload) };
           errors.push(attemptPlan.name + " → task " + taskId + " " + (polled.payload?.error?.message || "轮询失败"));
           continue;
         }
