@@ -209,6 +209,18 @@
       white-space: nowrap;
     }
 
+    #apiConfigStatus.ok {
+      border-color: rgba(102, 127, 100, 0.38);
+      color: #455f43;
+      background: rgba(102, 127, 100, 0.1);
+    }
+
+    #apiConfigStatus:not(.ok) {
+      border-color: rgba(200, 79, 101, 0.28);
+      color: var(--rose-deep);
+      background: rgba(200, 79, 101, 0.08);
+    }
+
     .input-panel {
       position: sticky;
       top: 12px;
@@ -885,6 +897,67 @@
       height: 100%;
       object-fit: contain;
       background: #f8f5ef;
+      cursor: zoom-in;
+    }
+
+    .canvas-actions {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 2;
+      display: none;
+      gap: 6px;
+    }
+
+    .mock-canvas.has-generated .canvas-actions {
+      display: flex;
+    }
+
+    .canvas-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(20, 20, 20, 0.55);
+      backdrop-filter: blur(6px);
+      cursor: pointer;
+    }
+
+    .canvas-action-btn:hover {
+      background: rgba(20, 20, 20, 0.8);
+    }
+
+    .generated-thumbs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .generated-thumb {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: pointer;
+      background: #f1ede8;
+    }
+
+    .generated-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .generated-thumb.active {
+      border-color: var(--rose);
     }
 
     .mock-card {
@@ -936,6 +1009,21 @@
       color: var(--muted);
       font-size: 12px;
       line-height: 1.5;
+    }
+
+    .generation-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .generation-meta span {
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: var(--surface-soft);
     }
 
     .generation-status.error {
@@ -1049,6 +1137,59 @@
       box-shadow: 0 16px 34px rgba(0, 0, 0, 0.22);
       transition: 180ms ease;
       pointer-events: none;
+    }
+
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 28px;
+      background: rgba(10, 10, 12, 0.88);
+      backdrop-filter: blur(4px);
+    }
+
+    .lightbox-overlay.show {
+      display: flex;
+    }
+
+    .lightbox-overlay img {
+      max-width: min(92vw, 1200px);
+      max-height: 88vh;
+      border-radius: 8px;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+      cursor: zoom-out;
+    }
+
+    .lightbox-close,
+    .lightbox-download {
+      position: absolute;
+      top: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 42px;
+      height: 42px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+    }
+
+    .lightbox-close {
+      right: 18px;
+    }
+
+    .lightbox-download {
+      right: 70px;
+    }
+
+    .lightbox-close:hover,
+    .lightbox-download:hover {
+      background: rgba(255, 255, 255, 0.22);
     }
 
     .toast.show {
@@ -1275,15 +1416,22 @@
           <section class="api-box" aria-labelledby="image-api-title">
             <div class="api-head">
               <strong id="image-api-title"><i data-lucide="image-plus"></i>图片生成</strong>
-              <span class="status-pill" id="apiConfigStatus"><i data-lucide="lock"></i>后端配置</span>
+              <span class="status-pill" id="apiConfigStatus" aria-live="polite"><i data-lucide="loader-circle"></i>读取后端配置</span>
             </div>
-            <div class="api-config-note" id="apiConfigNote">接口地址、模型与密钥已由后端 .env.local 配置，前端不展示。</div>
+            <div class="api-config-note" id="apiConfigNote" aria-live="polite">正在读取后端端点、模型与配置状态...</div>
             <div class="field" hidden>
               <input id="imageEndpoint" data-api-field="endpoint" type="text" value="">
               <input id="imageApiKey" data-api-field="apiKey" type="password">
               <input id="backendBase" data-api-field="backendBase" type="text">
-              <select id="imageModel" data-api-field="model"><option>xiadeng-image-1</option></select>
-              <select id="imageCount" data-api-field="n"><option>1</option></select>
+              <select id="imageModel" data-api-field="model"><option>open-image-v2</option></select>
+            </div>
+            <div class="field">
+              <label for="imageCount">生成数量</label>
+              <select id="imageCount" data-api-field="n">
+                <option value="1">1 张</option>
+                <option value="2">2 张</option>
+                <option value="4">4 张</option>
+              </select>
             </div>
             <div class="row-actions">
               <button class="text-button" id="testApiButton" type="button"><i data-lucide="wifi"></i>测试连接</button>
@@ -1604,12 +1752,18 @@
     </main>
   </div>
 
+  <div class="lightbox-overlay" id="lightboxOverlay">
+    <button class="lightbox-download" id="lightboxDownload" type="button" title="下载图片"><i data-lucide="download"></i></button>
+    <button class="lightbox-close" id="lightboxClose" type="button" title="关闭"><i data-lucide="x"></i></button>
+    <img id="lightboxImage" alt="放大预览">
+  </div>
+
   <div class="toast" id="toast">已复制</div>
 
   <script>
     const TEMPLATE_VERSION = "2026-12-01-yandai-ai-v12-mirror-identity";
     const API_CONFIG_KEY = "yandaiImageApiConfig";
-    const FIXED_IMAGE_SIZE = "2048*1080";
+    const FIXED_IMAGE_SIZE = "1024x1024";
 
     const defaultTemplates = {
       hair: `请根据用户上传的正面形象照片，生成一张横向 4:3 的高完成度「AI发型美学方案 / AI Hair Style Inspiration Board」。
@@ -2627,6 +2781,7 @@ Hanfu & Cosplay Shopping Guide
     let inputCollapsed = (localStorage.getItem("yandaiInputCollapsed") ?? "false") === "true";
     let promptCollapsed = (localStorage.getItem("yandaiPromptCollapsed") ?? "true") === "true";
     let selectedPhotoFile = null;
+    let runtimeApiConfig = null;
 
     function loadSavedApiConfig() {
       try {
@@ -2707,16 +2862,48 @@ Hanfu & Cosplay Shopping Guide
       apiInputs.forEach((input) => {
         data[input.dataset.apiField] = input.value.trim();
       });
+      const runtime = runtimeApiConfig || {};
       return {
-        endpoint: data.endpoint || "https://ai01.teleapi.top/draw-api",
+        endpoint: runtime.endpoint || data.endpoint || "https://openwego.com/v1",
         backendBase: data.backendBase || "",
-        model: data.model || "xiadeng-image-1",
-        size: FIXED_IMAGE_SIZE,
-        n: 1,
+        model: runtime.model || data.model || "open-image-v2",
+        size: runtime.size || FIXED_IMAGE_SIZE,
+        n: Math.min(4, Math.max(1, Number(data.n) || 1)),
         format: "png",
         apiKey: data.apiKey || "",
-        apiKeySet: Boolean(data.apiKey)
+        apiKeySet: Boolean(runtime.has_api_key || data.apiKey)
       };
+    }
+
+    async function loadRuntimeApiConfig() {
+      const endpoint = getBackendEndpoint("/api/config", { backendBase: "" });
+      const status = document.getElementById("apiConfigStatus");
+      const note = document.getElementById("apiConfigNote");
+      try {
+        const response = await fetch(endpoint, { cache: "no-store" });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload?.error?.message || `HTTP ${response.status}`);
+        runtimeApiConfig = payload;
+        if (status) {
+          status.innerHTML = `<i data-lucide="${payload.has_api_key ? "shield-check" : "triangle-alert"}"></i>${payload.has_api_key ? "后端已就绪" : "缺少密钥"}`;
+          status.classList.toggle("ok", Boolean(payload.has_api_key));
+        }
+        if (note) {
+          const base = payload.endpoint || "未设置端点";
+          const model = payload.model || "未设置模型";
+          const size = payload.size || FIXED_IMAGE_SIZE;
+          note.textContent = `当前服务：${base} · 模型：${model} · 尺寸：${size} · 密钥仅由后端保管`;
+        }
+        if (window.lucide) lucide.createIcons();
+        updateRequestPreview();
+      } catch (error) {
+        if (status) {
+          status.innerHTML = '<i data-lucide="triangle-alert"></i>后端未连接';
+          status.classList.remove("ok");
+        }
+        if (note) note.textContent = `无法读取后端配置：${error.message || error}`;
+        if (window.lucide) lucide.createIcons();
+      }
     }
 
     function fillTemplate(template, tokens) {
@@ -2843,19 +3030,28 @@ Hanfu & Cosplay Shopping Guide
         panel.className = "generation-panel";
         panel.innerHTML = `
           <div class="generation-status" data-generation-status>等待生成</div>
+          <div class="generation-meta" data-generation-meta></div>
         `;
         stage.prepend(panel);
       }
       return panel;
     }
-
-    function setGenerationStatus(message, isError = false, pageKey = activePage) {
+    function setGenerationStatus(message, isError = false, pageKey = activePage, meta = "") {
       const panel = getGenerationPanel(pageKey);
       if (!panel) return;
       const status = panel.querySelector("[data-generation-status]");
+      const metaNode = panel.querySelector("[data-generation-meta]");
       panel.classList.add("show");
       status.textContent = message;
       status.classList.toggle("error", isError);
+      if (metaNode) metaNode.innerHTML = meta;
+    }
+
+    function setGenerationMeta(pageKey, values = []) {
+      const panel = getGenerationPanel(pageKey);
+      const metaNode = panel?.querySelector("[data-generation-meta]");
+      if (!metaNode) return;
+      metaNode.innerHTML = values.filter(Boolean).map((value) => `<span>${escapeHtml(value)}</span>`).join("");
     }
 
     function toImageSrc(value, mimeType = "image/png") {
@@ -2902,6 +3098,69 @@ Hanfu & Cosplay Shopping Guide
       return candidates.filter((image, index, list) => image.src && list.findIndex((item) => item.src === image.src) === index);
     }
 
+    const generatedImagesByPage = {};
+
+    function downloadDataUrl(dataUrl, filename) {
+      if (!dataUrl) return;
+      const link = document.createElement("a");
+      link.href = dataUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    }
+
+    function buildDownloadFilename(pageKey) {
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      return `yandai-${pageKey}-${stamp}.png`;
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      const overlay = document.getElementById("lightboxOverlay");
+      const image = document.getElementById("lightboxImage");
+      if (!overlay || !image) return;
+      image.src = src;
+      overlay.classList.add("show");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeLightbox() {
+      const overlay = document.getElementById("lightboxOverlay");
+      const image = document.getElementById("lightboxImage");
+      if (!overlay) return;
+      overlay.classList.remove("show");
+      document.body.style.overflow = "";
+      if (image) image.removeAttribute("src");
+    }
+
+    function ensureCanvasActions(pageKey) {
+      const canvas = document.querySelector(`.mock-canvas[data-visual="${pageKey}"]`);
+      if (!canvas) return null;
+      let actions = canvas.querySelector(".canvas-actions");
+      if (!actions) {
+        actions = document.createElement("div");
+        actions.className = "canvas-actions";
+        actions.innerHTML = `
+          <button type="button" class="canvas-action-btn" data-action="zoom" title="放大查看"><i data-lucide="maximize-2"></i></button>
+          <button type="button" class="canvas-action-btn" data-action="download" title="下载图片"><i data-lucide="download"></i></button>
+        `;
+        canvas.appendChild(actions);
+        actions.querySelector('[data-action="zoom"]').addEventListener("click", (event) => {
+          event.stopPropagation();
+          const image = canvas.querySelector(".generated-image");
+          if (image && image.src) openLightbox(image.src);
+        });
+        actions.querySelector('[data-action="download"]').addEventListener("click", (event) => {
+          event.stopPropagation();
+          const image = canvas.querySelector(".generated-image");
+          if (image && image.src) downloadDataUrl(image.src, buildDownloadFilename(pageKey));
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+      return actions;
+    }
+
     function replacePreviewImage(src, pageKey = activePage) {
       const canvas = document.querySelector(`.mock-canvas[data-visual="${pageKey}"]`);
       if (!canvas || !src) return;
@@ -2912,12 +3171,65 @@ Hanfu & Cosplay Shopping Guide
         image.className = "generated-image";
         image.alt = "生成结果预览";
         canvas.appendChild(image);
+        image.addEventListener("click", () => openLightbox(image.src));
       }
       image.src = src;
+      ensureCanvasActions(pageKey);
+    }
+
+    function getThumbStrip(pageKey = activePage) {
+      const canvas = document.querySelector(`.mock-canvas[data-visual="${pageKey}"]`);
+      if (!canvas || !canvas.parentElement) return null;
+      let strip = canvas.parentElement.querySelector(`.generated-thumbs[data-visual="${pageKey}"]`);
+      if (!strip) {
+        strip = document.createElement("div");
+        strip.className = "generated-thumbs";
+        strip.dataset.visual = pageKey;
+        canvas.insertAdjacentElement("afterend", strip);
+      }
+      return strip;
+    }
+
+    function renderThumbStrip(pageKey = activePage) {
+      const state = generatedImagesByPage[pageKey];
+      const strip = getThumbStrip(pageKey);
+      if (!strip) return;
+      if (!state || state.images.length <= 1) {
+        strip.innerHTML = "";
+        return;
+      }
+      strip.innerHTML = state.images.map((image, index) => `
+        <button type="button" class="generated-thumb ${index === state.activeIndex ? "active" : ""}" data-thumb-index="${index}" title="查看第 ${index + 1} 张">
+          <img src="${image.src}" alt="候选图 ${index + 1}">
+        </button>
+      `).join("");
+      strip.querySelectorAll("[data-thumb-index]").forEach((button) => {
+        button.addEventListener("click", () => selectGeneratedImage(pageKey, Number(button.dataset.thumbIndex)));
+      });
+    }
+
+    function selectGeneratedImage(pageKey, index) {
+      const state = generatedImagesByPage[pageKey];
+      if (!state || !state.images[index]) return;
+      state.activeIndex = index;
+      replacePreviewImage(state.images[index].src, pageKey);
+      renderThumbStrip(pageKey);
     }
 
     function renderGeneratedImages(images, pageKey = activePage) {
-      if (images[0]) replacePreviewImage(images[0].src, pageKey);
+      generatedImagesByPage[pageKey] = { images: images || [], activeIndex: 0 };
+      if (!images || !images.length) {
+        const canvas = document.querySelector(`.mock-canvas[data-visual="${pageKey}"]`);
+        if (canvas) {
+          canvas.classList.remove("has-generated");
+          const image = canvas.querySelector(".generated-image");
+          if (image) image.remove();
+        }
+        const strip = getThumbStrip(pageKey);
+        if (strip) strip.innerHTML = "";
+        return;
+      }
+      selectGeneratedImage(pageKey, 0);
     }
 
     function buildGenerationFormData(api, includeApiKey = false, pageKey = activePage, prompt = getPagePrompt(pageKey), referenceFile = selectedPhotoFile) {
@@ -3068,10 +3380,12 @@ Hanfu & Cosplay Shopping Guide
       const endpoint = getBackendEndpoint("/api/images/generate", api);
       const button = document.getElementById("buildImageRequestButton");
       const originalHtml = button.innerHTML;
+      const startedAt = performance.now();
       button.disabled = true;
       button.innerHTML = `<i data-lucide="loader-circle"></i>生成中...`;
       if (window.lucide) lucide.createIcons();
       setGenerationStatus(referenceFile ? "正在带参考图生成，请稍等..." : "正在生成图片，请稍等...", false, targetPage);
+      setGenerationMeta(targetPage, [`${api.model}`, `${api.size}`, `${api.n} 张`, hasReferenceImage ? "带参考图" : "纯文生图"]);
 
       try {
         if (!endpoint) throw new Error("请先填写接口地址。");
@@ -3082,19 +3396,23 @@ Hanfu & Cosplay Shopping Guide
         if (!response.ok) {
           const message = payload?.error?.message || payload?.message || payload?.raw || `请求失败：${response.status}`;
           if (response.status === 502 || /502 Bad Gateway/i.test(message)) {
-            throw new Error(`上游图片接口返回 502。当前请求：${result.endpoint}，模型 ${api.model}，尺寸 ${api.size}。如果刚才使用过 1024x768，请刷新后重试；若仍失败，多半是上游服务临时不可用。`);
+            throw new Error(`上游图片接口返回 502。当前模型 ${api.model}，尺寸 ${api.size}。请稍后重试。`);
           }
           throw new Error(message);
         }
         const images = extractGeneratedImages(payload);
         if (!images.length) {
-          throw new Error("接口已返回，但没有识别到图片字段。请检查返回是否包含 data[].url 或 data[].b64_json。");
+          throw new Error("接口已返回，但没有识别到图片字段。请检查返回是否包含 data[].url、data[].b64_data_url 或 data[].b64_json。");
         }
         renderGeneratedImages(images, targetPage);
-        setGenerationStatus(`已通过后端代理生成 ${images.length} 张图片。`, false, targetPage);
+        const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
+        setGenerationStatus(`已生成 ${images.length} 张图片，可点击图片放大或下载。`, false, targetPage);
+        setGenerationMeta(targetPage, [`${api.model}`, `${api.size}`, `${images.length} 张候选`, `耗时 ${elapsed}s`]);
         showToast("图片已生成");
       } catch (error) {
+        const elapsed = ((performance.now() - startedAt) / 1000).toFixed(1);
         setGenerationStatus(error.message || "生成失败", true, targetPage);
+        setGenerationMeta(targetPage, [`${api.model}`, `${api.size}`, `耗时 ${elapsed}s`]);
         showToast("生成失败");
       } finally {
         button.disabled = false;
@@ -3683,7 +4001,6 @@ Hanfu & Cosplay Shopping Guide
         showToast("模板已复制");
       });
     });
-
     document.querySelectorAll(".copy-result").forEach((button) => {
       button.addEventListener("click", () => {
         const area = button.closest(".module")?.querySelector("[data-result]");
@@ -3722,6 +4039,32 @@ Hanfu & Cosplay Shopping Guide
 
     const buildImageRequestButton = document.getElementById("buildImageRequestButton");
     if (buildImageRequestButton) buildImageRequestButton.addEventListener("click", () => generateImage());
+
+    // ===== 图片放大查看（Lightbox） =====
+    const lightboxOverlay = document.getElementById("lightboxOverlay");
+    const lightboxClose = document.getElementById("lightboxClose");
+    const lightboxDownload = document.getElementById("lightboxDownload");
+    if (lightboxOverlay) {
+      lightboxOverlay.addEventListener("click", (event) => {
+        if (event.target === lightboxOverlay || event.target.id === "lightboxImage") closeLightbox();
+      });
+    }
+    if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+    if (lightboxDownload) {
+      lightboxDownload.addEventListener("click", () => {
+        const image = document.getElementById("lightboxImage");
+        if (image && image.src) downloadDataUrl(image.src, buildDownloadFilename(activePage));
+      });
+    }
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") closeLightbox();
+    });
+    document.addEventListener("click", (event) => {
+      const trigger = event.target.closest(".mirror-thumb img, #photoPreview, #mirrorPersonPreview");
+      if (!trigger || !trigger.getAttribute("src")) return;
+      openLightbox(trigger.currentSrc || trigger.src);
+    });
+
     loadSavedApiConfig();
     loadTemplates();
     renderMirrorClothesThumbs();
@@ -3731,6 +4074,7 @@ Hanfu & Cosplay Shopping Guide
     setPromptCollapsed(promptCollapsed);
     switchPage(activePage);
     if (window.lucide) lucide.createIcons();
+    loadRuntimeApiConfig();
   </script>
 </body>
 </html>

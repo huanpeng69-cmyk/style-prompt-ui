@@ -9,12 +9,12 @@ loadEnvFile(join(root, ".env.local"));
 
 const port = Number(process.env.PORT || 8787);
 const host = process.env.HOST || "0.0.0.0";
-const upstreamBase = trimRight(process.env.WISART_BASE_URL || "https://wisart.kuaileshifu.com", "/");
-const imageGeneratePath = process.env.WISART_IMAGE_GENERATE_PATH || "/v1/images/generations";
-const imageEditPath = process.env.WISART_IMAGE_EDIT_PATH || "/v1/images/edits";
-const fixedImageSize = process.env.WISART_IMAGE_SIZE || "1920x1080";
-const defaultModel = process.env.WISART_MODEL || "xiadeng-image-1";
-const preferredResponseFormat = process.env.WISART_RESPONSE_FORMAT || "";
+const upstreamBase = trimRight(process.env.WISART_BASE_URL || process.env.IMG_BASE_URL || "https://wisart.kuaileshifu.com", "/");
+const imageGeneratePath = process.env.WISART_IMAGE_GENERATE_PATH || process.env.IMG_IMAGE_GENERATE_PATH || "/v1/images/generations";
+const imageEditPath = process.env.WISART_IMAGE_EDIT_PATH || process.env.IMG_IMAGE_EDIT_PATH || "/v1/images/edits";
+const fixedImageSize = process.env.WISART_IMAGE_SIZE || process.env.IMG_IMAGE_SIZE || "1024x1024";
+const defaultModel = process.env.WISART_MODEL || process.env.IMG_MODEL || "open-image-v2";
+const preferredResponseFormat = process.env.WISART_RESPONSE_FORMAT || process.env.IMG_RESPONSE_FORMAT || "b64_json";
 // 异步出图任务轮询（服务商若返回 task_id，则轮询该地址取图）
 const tasksBase = process.env.WISART_TASKS_BASE || upstreamBase.replace(/\/v\d+$/, "");
 const tasksPath = process.env.WISART_TASKS_PATH || "/api/image-tasks";
@@ -87,11 +87,11 @@ createServer(async (req, res) => {
 
 async function handleImageGenerate(req, res) {
   const { fields, imageFile } = await parseIncomingForm(req);
-  const apiKey = fields.api_key || process.env.WISART_API_KEY || process.env.OPENAI_API_KEY;
+  const apiKey = fields.api_key || process.env.WISART_API_KEY || process.env.IMG_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
     sendJson(res, 400, {
       error: {
-        message: "缺少 API Key。请在页面 API Key 输入框填写，或设置 WISART_API_KEY 环境变量。"
+        message: "缺少 API Key。请在页面 API Key 输入框填写，或设置 WISART_API_KEY / IMG_API_KEY 环境变量。"
       }
     });
     return;
@@ -143,7 +143,7 @@ async function handleImageGenerate(req, res) {
 
 async function handleModelTest(req, res) {
   const fields = await parseJsonBody(req);
-  const apiKey = fields.api_key || process.env.WISART_API_KEY || process.env.OPENAI_API_KEY;
+  const apiKey = fields.api_key || process.env.WISART_API_KEY || process.env.IMG_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
     sendJson(res, 400, { error: { message: "缺少 API Key。" } });
     return;
@@ -172,7 +172,7 @@ async function handleModelTest(req, res) {
 }
 
 function handleConfig(res) {
-  const configured = Boolean(process.env.WISART_BASE_URL || process.env.WISART_API_KEY);
+  const configured = Boolean(process.env.WISART_BASE_URL || process.env.IMG_BASE_URL || process.env.WISART_API_KEY || process.env.IMG_API_KEY);
   sendJson(res, 200, {
     endpoint: upstreamBase,
     model: defaultModel,
@@ -180,7 +180,7 @@ function handleConfig(res) {
     generate_path: imageGeneratePath,
     edit_path: imageEditPath,
     configured,
-    has_api_key: Boolean(process.env.WISART_API_KEY || process.env.OPENAI_API_KEY),
+    has_api_key: Boolean(process.env.WISART_API_KEY || process.env.IMG_API_KEY || process.env.OPENAI_API_KEY),
     note: "接口配置由后端 .env.local 提供，前端不展示密钥。"
   });
 }
@@ -300,9 +300,9 @@ async function handleWardrobeDress(req, res) {
     return;
   }
 
-  const apiKey = process.env.WISART_API_KEY || process.env.OPENAI_API_KEY;
+  const apiKey = process.env.WISART_API_KEY || process.env.IMG_API_KEY || process.env.OPENAI_API_KEY;
   if (!apiKey) {
-    sendJson(res, 400, { error: { message: "后端未配置 WISART_API_KEY，请检查 .env.local。" } });
+    sendJson(res, 400, { error: { message: "后端未配置 WISART_API_KEY 或 IMG_API_KEY，请检查 .env.local。" } });
     return;
   }
 

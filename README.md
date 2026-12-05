@@ -52,14 +52,17 @@ http://127.0.0.1:8787
 
 ## 环境变量
 
-复制 `.env.local.example` 为 `.env.local`，填入自己的接口配置：
+复制 `.env.local.example` 为 `.env.local`，填入自己的接口配置。项目兼容 `IMG_*` 与旧 `WISART_*` 变量；若两者同时存在，`WISART_*` 优先：
 
-```bash
-WISART_BASE_URL=https://wisart.kuaileshifu.com
-WISART_API_KEY=your_api_key_here
+```dotenv
+IMG_BASE_URL=https://openwego.com/v1
+IMG_API_KEY=your_api_key_here
+IMG_MODEL=open-image-v2
+IMG_IMAGE_SIZE=1024x1024
+IMG_RESPONSE_FORMAT=b64_json
 ```
 
-不要把真实 API Key 提交到仓库。GitHub Pages 只能托管前端静态页面；需要服务端代理生成图片时，请运行 `server.mjs` 或部署自己的后端。
+前端会显示后端实际加载的服务地址、模型、尺寸和密钥状态，不会显示密钥。不要把真实 API Key 提交到仓库。GitHub Pages 只能托管前端静态页面；需要服务端代理生成图片时，请运行 `server.mjs` 或部署自己的后端。
 
 ## 换衣镜（原「电子衣橱」页）
 
@@ -77,8 +80,8 @@ WISART_API_KEY=your_api_key_here
 
 ### 输出
 
-- 前端结果区渲染生成图，`b64_json` 返回，可直接保存为 PNG / JPG。
-- 背景与光影沿用人物原图，不做二次抠图替换。
+- 生成后可在结果区切换多张候选图、放大查看并下载；图片以服务端代理返回的内联 `data:image/...` 显示。
+- 换衣镜保留人物图背景与光影，不做二次抠图替换。
 
 ### 接口（异步任务）
 
@@ -108,11 +111,10 @@ WISART_API_KEY=your_api_key_here
 `status` 取值：`pending` 排队中 / `running` 生成中 / `done` 已完成 / `error` 失败。
 任务完成后响应带 `result`；失败带 `error.message`。
 
-**图片内联**：服务商返回的通常是第三方域名直链（如 `https://image.mlgb7.com/...`）。
-浏览器直连可能被其 CDN/WAF 拦截（`403 error code: 1010`），表现为「生成成功但页面不显示图」。
-因此服务端会把图片下载下来，以 `data:image/png;base64,...` 形式放进 `data[].b64_data_url`
-一并返回（原直链保留在 `data[].remote_url` 备查）。前端优先使用 `b64_data_url`，
-不再依赖第三方域名。同样的处理也应用在文生图接口 `/api/images/generate` 上。
+**图片内联**：服务商可能返回第三方图片直链；浏览器直连若被 CDN/WAF 拦截，会出现「生成成功但页面不显示图」。
+因此服务端会尝试下载图片，以 `data:image/...;base64,...` 形式放进 `data[].b64_data_url`
+一并返回（原直链保留在 `data[].remote_url` 备查）。前端优先使用内联图片，
+同样的处理也应用在文生图接口 `/api/images/generate` 上。下载失败时保留原始 URL 供前端回退。
 
 任务保存在内存中，30 分钟过期；服务重启后未取回的任务会失效，需重新提交。
 前端每 2.5 秒轮询一次，最长等待 10 分钟。
@@ -126,10 +128,9 @@ WISART_API_KEY=your_api_key_here
 1. `POST /v1/images/generations` + `image` 参考图字段（当前可用路径）；
 2. `POST /v1/images/edits`（标准 OpenAI 图生图，以人物图为底图编辑）。
 
-实测 `image-2.6` 走第 1 种协议可以真实换装：保留本人五官、发型、体型与姿势，
-只替换衣服，衣服颜色材质与上传图片一致。若两路都失败（例如服务商网关拦截、
-返回 502/404），接口会直接返回可读的原因说明，不会静默失败。
-
+当前 `.env.local` 已切换到 `open-image-v2`，模型列表接口已验证可返回该模型。换装仍需服务商支持参考图输入；
+上线前请用「测试连接」和一次换衣镜任务确认其兼容 `images/generations` 的图片输入字段。
+若服务商不支持参考图或返回 `404/502`，换衣镜会提示上游错误，不影响纯文生图页面。
 建议：
 
 - 优先选支持参考图（`image` 入参）或 `images/edits` 的模型与接口地址；
