@@ -1197,6 +1197,11 @@
       opacity: 1;
     }
 
+    .mobile-generation-dock,
+    .mobile-common-toggle {
+      display: none;
+    }
+
     @media (max-width: 1160px) {
       .layout,
       .workspace {
@@ -1256,63 +1261,269 @@
     }
 
     @media (max-width: 720px) {
-      .app {
-        width: min(calc(100% - 10px), 1740px);
-        padding-top: 8px;
+      body {
+        padding-bottom: calc(78px + env(safe-area-inset-bottom));
+      }
+
+      body {
+        overflow-x: clip;
+      }
+
+      .layout,
+      .layout.input-collapsed,
+      .input-panel,
+      .result-panel,
+      .workspace,
+      .workspace.prompt-collapsed,
+      .page.active,
+      .preview-board,
+      .visual-stage,
+      .module,
+      .api-box {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      .layout.input-collapsed,
+      .workspace.prompt-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .topbar,
+      .brand,
+      .top-actions,
+      .panel-header,
+      .module-header,
+      .api-head,
+      .row-actions {
+        min-width: 0;
+      }
+
+      .segmented {
+        width: 100%;
+        min-width: 0;
+        overflow-x: auto;
+      }
+
+      .segmented button {
+        min-width: 0;
+      }
+
+      .preview-item,
+      .preview-item span,
+      .api-config-note {
+        min-width: 0;
+        overflow-wrap: anywhere;
       }
 
       .topbar {
-        align-items: flex-start;
-        flex-direction: column;
+        min-height: 44px;
+        align-items: center;
+        flex-direction: row;
+        gap: 6px;
+        padding: 0 2px;
+      }
+
+      .brand {
+        gap: 8px;
+      }
+
+      .brand-mark {
+        width: 34px;
+        height: 34px;
+      }
+
+      .brand h1 {
+        font-size: 17px;
+      }
+
+      .brand span {
+        display: none;
       }
 
       .top-actions {
-        display: grid;
-        grid-template-columns: 1fr;
-        width: 100%;
+        display: flex;
+        width: auto;
+        flex-wrap: nowrap;
+        gap: 5px;
       }
 
-      .top-actions .text-button,
-      .top-actions .primary-button {
-        width: 100%;
-        min-width: 0;
-        padding-inline: 10px;
-        white-space: normal;
+      .top-actions .text-button {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        min-height: 36px;
+        padding: 0;
+        font-size: 0;
       }
 
-      .top-actions .primary-button {
-        grid-column: 1 / -1;
+      .top-actions .text-button svg {
+        width: 17px;
+        height: 17px;
       }
 
-      .panel-header .status-pill,
-      .api-head .status-pill {
+      .top-actions #copyActiveButton {
         display: none;
+      }
+
+      .layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-top: 8px;
+      }
+
+      .layout.input-collapsed {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .input-panel {
+        position: static;
+      }
+
+      .input-panel .panel-header,
+      .result-panel > .panel-header {
+        min-height: 46px;
+        padding: 0 11px;
+      }
+
+      .layout.input-collapsed .input-panel .panel-header {
+        min-height: 46px;
+        height: auto;
+        align-items: center;
+        justify-content: space-between;
+        flex-direction: row;
+        padding: 0 11px;
+        border-bottom: 0;
+      }
+
+      .layout.input-collapsed .input-panel .panel-title {
+        justify-content: flex-start;
+      }
+
+      .layout.input-collapsed .input-panel .panel-title span {
+        display: inline;
+      }
+
+      .layout.input-collapsed .input-panel .status-pill {
+        display: none;
+      }
+
+      .input-body {
+        gap: 8px;
+        padding: 8px;
+        max-height: none;
+        overflow: visible;
+      }
+
+      .dropzone {
+        min-height: 62px;
+      }
+
+      .api-box {
+        gap: 8px;
+        padding: 9px;
+      }
+
+      .api-head {
+        min-height: 24px;
+      }
+
+      .api-head .status-pill:not(#apiConfigStatus) {
+        display: none;
+      }
+
+      .api-config-note {
+        font-size: 11px;
+        line-height: 1.35;
       }
 
       .api-box .row-actions {
         display: grid;
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
         width: 100%;
+        gap: 6px;
       }
 
       .api-box .row-actions .text-button,
       .api-box .row-actions .primary-button {
         width: 100%;
         min-width: 0;
-        padding-inline: 8px;
+        min-height: 38px;
+        padding: 5px 7px;
         white-space: normal;
+        font-size: 12px;
       }
 
       .form-grid,
       .api-grid,
       .preview-grid,
       .wardrobe-playbook {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+      }
+
+      #commonInputBox:not(.mobile-expanded) > :not(.api-head) {
+        display: none !important;
+      }
+
+      #commonInputBox .mobile-common-toggle {
+        display: inline-flex;
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        min-height: 34px;
+      }
+
+      #commonInputBox .api-head .status-pill {
+        display: none;
       }
 
       .workspace {
-        gap: 10px;
-        padding: 10px;
+        gap: 8px;
+        padding: 8px;
+      }
+
+      .page.active {
+        display: grid;
+        gap: 8px;
+      }
+
+      .module-header {
+        min-height: 44px;
+        padding: 0 10px;
+      }
+
+      .module-body,
+      .visual-stage {
+        gap: 8px;
+        padding: 8px;
+      }
+
+      .preview-item {
+        min-height: 0;
+        gap: 4px;
+        padding: 9px;
+      }
+
+      .preview-item span {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+      }
+
+      .mock-canvas {
+        min-height: clamp(190px, 54vw, 230px);
+      }
+
+      .template-textarea,
+      .result-textarea {
+        min-height: 190px;
+      }
+
+      .request-preview {
+        min-height: 88px;
       }
 
       .segmented {
@@ -1322,56 +1533,97 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
 
+      .segmented button {
+        justify-content: center;
+        min-height: 38px;
+        padding: 0 3px;
+        gap: 4px;
+        font-size: 11px;
+      }
+
+      .segmented button svg {
+        width: 15px;
+        height: 15px;
+      }
+
       .closet-stage {
-        min-height: 280px;
+        min-height: 240px;
       }
 
       .closet-sticker,
       .closet-sticker img {
-        width: 88px;
+        width: 72px;
       }
 
       .closet-sticker img {
-        height: 88px;
-      }
-
-      .segmented button {
-        justify-content: center;
-        min-height: 40px;
-        padding: 0 4px;
-        font-size: 12px;
-      }
-
-      .module-body,
-      .visual-stage,
-      .input-body {
-        padding: 10px;
-      }
-
-      .mock-canvas {
-        min-height: 250px;
-      }
-
-      .template-textarea,
-      .result-textarea {
-        min-height: 240px;
-      }
-
-      .request-preview {
-        min-height: 112px;
+        height: 72px;
       }
 
       .product-row {
-        grid-template-columns: 60px minmax(0, 1fr);
+        grid-template-columns: 46px minmax(0, 1fr);
+        gap: 8px;
+        padding: 9px;
       }
 
       .product-thumb {
-        width: 60px;
-        height: 60px;
+        width: 46px;
+        height: 46px;
       }
 
       .price {
         grid-column: 2;
+      }
+
+      .mobile-generation-dock {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 50;
+        display: grid;
+        grid-template-columns: 46px minmax(0, 1fr) 46px;
+        align-items: center;
+        gap: 9px;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        border-top: 1px solid rgba(229, 223, 215, 0.95);
+        background: rgba(255, 252, 251, 0.94);
+        box-shadow: 0 -8px 28px rgba(44, 38, 34, 0.1);
+        backdrop-filter: blur(14px);
+      }
+
+      .mobile-dock-icon,
+      .mobile-dock-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        min-width: 0;
+        min-height: 42px;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+
+      .mobile-dock-icon {
+        width: 46px;
+        border: 1px solid var(--line);
+        color: var(--ink);
+        background: #fff;
+      }
+
+      .mobile-dock-primary {
+        color: #fff;
+        background: linear-gradient(135deg, var(--black), var(--rose));
+        box-shadow: 0 8px 20px rgba(200, 79, 101, 0.2);
+        font-weight: 700;
+      }
+
+      .mobile-dock-primary:disabled {
+        cursor: wait;
+        opacity: 0.65;
+      }
+
+      .lightbox-overlay {
+        padding: 12px;
       }
     }
   </style>
@@ -1387,8 +1639,8 @@
         </div>
       </div>
       <div class="top-actions">
-        <button class="text-button" id="resetTemplatesButton" type="button"><i data-lucide="rotate-ccw"></i>重置模板</button>
-        <button class="text-button" id="exportButton" type="button"><i data-lucide="download"></i>导出 JSON</button>
+        <button class="text-button" id="resetTemplatesButton" type="button" title="重置模板" aria-label="重置模板"><i data-lucide="rotate-ccw"></i>重置模板</button>
+        <button class="text-button" id="exportButton" type="button" title="导出 JSON" aria-label="导出 JSON"><i data-lucide="download"></i>导出 JSON</button>
         <button class="primary-button" id="copyActiveButton" type="button"><i data-lucide="copy"></i>复制当前提示词</button>
       </div>
     </header>
@@ -1440,10 +1692,11 @@
             <div class="api-test-status" id="apiTestStatus"></div>
           </section>
 
-          <section class="api-box" aria-labelledby="common-title">
+          <section class="api-box" id="commonInputBox" aria-labelledby="common-title">
             <div class="api-head">
               <strong id="common-title"><i data-lucide="settings-2"></i>通用条件</strong>
               <span class="status-pill"><i data-lucide="layers-3"></i>所有页面</span>
+              <button class="icon-button mobile-common-toggle" id="mobileCommonToggle" type="button" title="展开通用条件" aria-label="展开通用条件" aria-expanded="false"><i data-lucide="chevron-down"></i></button>
             </div>
             <div class="form-grid">
               <div class="field">
@@ -1750,6 +2003,11 @@
         </div>
       </section>
     </main>
+  <div class="mobile-generation-dock" id="mobileGenerationDock" aria-label="移动端快捷操作">
+    <button class="mobile-dock-icon" id="mobileCopyButton" type="button" title="复制当前提示词" aria-label="复制当前提示词"><i data-lucide="copy"></i></button>
+    <button class="mobile-dock-primary" id="mobileGenerateButton" type="button"><i data-lucide="image"></i><span>生成图片</span></button>
+    <button class="mobile-dock-icon" id="mobileInputButton" type="button" title="展开输入条件" aria-label="展开输入条件" aria-expanded="false"><i data-lucide="sliders-horizontal"></i></button>
+  </div>
   </div>
 
   <div class="lightbox-overlay" id="lightboxOverlay">
@@ -2777,9 +3035,12 @@ Hanfu & Cosplay Shopping Guide
     const layout = document.querySelector(".layout");
     const activeStatus = document.getElementById("activeStatus");
     const toast = document.getElementById("toast");
+    const compactViewport = window.matchMedia("(max-width: 720px)");
+    const responsiveKey = (desktopKey, mobileKey) => compactViewport.matches ? mobileKey : desktopKey;
     let activePage = "hair";
-    let inputCollapsed = (localStorage.getItem("yandaiInputCollapsed") ?? "false") === "true";
-    let promptCollapsed = (localStorage.getItem("yandaiPromptCollapsed") ?? "true") === "true";
+    let inputCollapsed = (localStorage.getItem(responsiveKey("yandaiInputCollapsed", "yandaiInputCollapsedMobile")) ?? String(compactViewport.matches)) === "true";
+    let promptCollapsed = (localStorage.getItem(responsiveKey("yandaiPromptCollapsed", "yandaiPromptCollapsedMobile")) ?? "true") === "true";
+    let mobileCommonExpanded = (localStorage.getItem("yandaiCommonExpandedMobile") ?? "false") === "true";
     let selectedPhotoFile = null;
     let runtimeApiConfig = null;
 
@@ -3815,7 +4076,7 @@ Hanfu & Cosplay Shopping Guide
 
     function setPromptCollapsed(collapsed) {
       promptCollapsed = collapsed;
-      localStorage.setItem("yandaiPromptCollapsed", String(collapsed));
+      localStorage.setItem(responsiveKey("yandaiPromptCollapsed", "yandaiPromptCollapsedMobile"), String(collapsed));
       workspace.classList.toggle("prompt-collapsed", collapsed);
       document.querySelectorAll(".template-toggle").forEach((button) => {
         button.setAttribute("aria-expanded", String(!collapsed));
@@ -3828,7 +4089,7 @@ Hanfu & Cosplay Shopping Guide
 
     function setInputCollapsed(collapsed) {
       inputCollapsed = collapsed;
-      localStorage.setItem("yandaiInputCollapsed", String(collapsed));
+      localStorage.setItem(responsiveKey("yandaiInputCollapsed", "yandaiInputCollapsedMobile"), String(collapsed));
       layout.classList.toggle("input-collapsed", collapsed);
       const button = document.getElementById("inputToggleButton");
       if (button) {
@@ -3836,6 +4097,27 @@ Hanfu & Cosplay Shopping Guide
         button.title = collapsed ? "展开左侧填写区" : "收起左侧填写区";
         button.setAttribute("aria-label", button.title);
         button.innerHTML = `<i data-lucide="${collapsed ? "panel-left-open" : "panel-left-close"}"></i>`;
+      }
+      const mobileInputButton = document.getElementById("mobileInputButton");
+      if (mobileInputButton) {
+        mobileInputButton.setAttribute("aria-expanded", String(!collapsed));
+        mobileInputButton.title = collapsed ? "展开输入条件" : "收起输入条件";
+        mobileInputButton.setAttribute("aria-label", mobileInputButton.title);
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function setMobileCommonExpanded(expanded) {
+      mobileCommonExpanded = expanded;
+      localStorage.setItem("yandaiCommonExpandedMobile", String(expanded));
+      const box = document.getElementById("commonInputBox");
+      const button = document.getElementById("mobileCommonToggle");
+      if (box) box.classList.toggle("mobile-expanded", expanded);
+      if (button) {
+        button.setAttribute("aria-expanded", String(expanded));
+        button.title = expanded ? "收起通用条件" : "展开通用条件";
+        button.setAttribute("aria-label", button.title);
+        button.innerHTML = `<i data-lucide="${expanded ? "chevron-up" : "chevron-down"}"></i>`;
       }
       if (window.lucide) lucide.createIcons();
     }
@@ -4039,6 +4321,31 @@ Hanfu & Cosplay Shopping Guide
 
     const buildImageRequestButton = document.getElementById("buildImageRequestButton");
     if (buildImageRequestButton) buildImageRequestButton.addEventListener("click", () => generateImage());
+    const mobileCopyButton = document.getElementById("mobileCopyButton");
+    if (mobileCopyButton) mobileCopyButton.addEventListener("click", () => copyText(getPagePrompt(activePage)));
+
+    const mobileInputButton = document.getElementById("mobileInputButton");
+    if (mobileInputButton) mobileInputButton.addEventListener("click", () => setInputCollapsed(!inputCollapsed));
+
+    const mobileCommonToggle = document.getElementById("mobileCommonToggle");
+    if (mobileCommonToggle) mobileCommonToggle.addEventListener("click", () => setMobileCommonExpanded(!mobileCommonExpanded));
+
+    const mobileGenerateButton = document.getElementById("mobileGenerateButton");
+    if (mobileGenerateButton) {
+      mobileGenerateButton.addEventListener("click", () => {
+        if (activePage === "wardrobe") {
+          if (!mirrorPersonFile || !mirrorClothesFiles.length) {
+            setInputCollapsed(false);
+            runMirrorDress();
+            requestAnimationFrame(() => document.getElementById("mirrorGenerateButton")?.scrollIntoView({ behavior: "smooth", block: "center" }));
+            return;
+          }
+          runMirrorDress();
+          return;
+        }
+        generateImage();
+      });
+    }
 
     // ===== 图片放大查看（Lightbox） =====
     const lightboxOverlay = document.getElementById("lightboxOverlay");
@@ -4072,6 +4379,7 @@ Hanfu & Cosplay Shopping Guide
     updateAll();
     setInputCollapsed(inputCollapsed);
     setPromptCollapsed(promptCollapsed);
+    setMobileCommonExpanded(mobileCommonExpanded);
     switchPage(activePage);
     if (window.lucide) lucide.createIcons();
     loadRuntimeApiConfig();
